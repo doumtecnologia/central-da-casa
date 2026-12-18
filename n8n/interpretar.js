@@ -1,0 +1,258 @@
+// Central da Casa — interpretador de mensagens do WhatsApp (pt-BR).
+// Função pura: recebe o texto e o "agora", devolve uma ação estruturada.
+// O mesmo código roda no nó Code do n8n (fluxo whatsapp-entrada) e nos testes (node n8n/interpretar.test.js).
+
+const OFFSET_H = -3; // Brasília, sem horário de verão
+
+/** Minúsculas e sem acento, preservando o tamanho da string (os índices batem com o original). */
+function normal(s) {
+  return s
+    .split("")
+    .map((c) => c.toLowerCase().normalize("NFD")[0])
+    .join("");
+}
+
+const DIAS_SEMANA = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
+const NUMEROS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, meia: 0.5 };
+
+function limpar(s) {
+  return s
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,:;.\-–—]+|[\s,:;.!?\-–—]+$/g, "")
+    .trim();
+}
+
+function capitalizar(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+/* ───────────── Datas ───────────── */
+
+/** Lê data/hora/recorrência de um texto. Devolve { quando, recorrencia, resto } ou { erro }. */
+function lerQuando(original, agora) {
+  let txt = original;
+  let n = normal(txt);
+  const tirar = (m) => {
+    // apaga o trecho casado no original e no normalizado, mantendo os índices alinhados
+    const ini = m.index;
+    const fim = m.index + m[0].length;
+    txt = txt.slice(0, ini) + " ".repeat(fim - ini) + txt.slice(fim);
+    n = n.slice(0, ini) + " ".repeat(fim - ini) + n.slice(fim);
+  };
+
+  // "agora" local como campos UTC (facilita a conta)
+  const local = new Date(agora.getTime() + OFFSET_H * 3600_000);
+  let ano = local.getUTCFullYear();
+  let mes = local.getUTCMonth();
+  let dia = local.getUTCDate();
+  let hora = null;
+  let minuto = 0;
+  let temData = false;
+  let recorrencia = null;
+  let m;
+
+  // Daqui a X minutos/horas/dias
+  if ((m = /\b(?:em|daqui(?: a)?|dentro de)\s+(\d+|uma?|duas|dois|tres|quatro|cinco|meia)\s*(minutos?|min|horas?|h|dias?)\b/.exec(n))) {
+    const qtd = /\d/.test(m[1]) ? Number(m[1]) : NUMEROS[m[1]];
+    const ms = m[2].startsWith("min") ? 60_000 : m[2].startsWith("h") ? 3_600_000 : 86_400_000;
+    tirar(m);
+    const alvo = new Date(agora.getTime() + qtd * ms);
+    return { quando: alvo.toISOString(), recorrencia: null, resto: txt };
+  }
+
+  // Recorrência
+  if ((m = /\btodo (?:o )?dia (\d{1,2})\b/.exec(n))) {
+    recorrencia = "mensal";
+    dia = Number(m[1]);
+    temData = true;
+    if (dia < local.getUTCDate()) mes += 1;
+    tirar(m);
+  } else if ((m = /\btod[ao]s? (?:[ao]s? )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)s?(?:[ -]feiras?)?\b/.exec(n))) {
+    recorrencia = "semanal";
+    const alvo = DIAS_SEMANA.indexOf(m[1]);
+    dia += (alvo - local.getUTCDay() + 7) % 7;
+    temData = true;
+    tirar(m);
+  } else if ((m = /\btodos? (?:os )?dias?\b/.exec(n))) {
+    recorrencia = "diaria";
+    tirar(m);
+  } else if ((m = /\btoda (?:a )?semana\b/.exec(n))) {
+    recorrencia = "semanal";
+    tirar(m);
+  } else if ((m = /\btodo (?:o )?mes\b/.exec(n))) {
+    recorrencia = "mensal";
+    tirar(m);
+  }
+
+  // Dia
+  if (!temData) {
+    if ((m = /\bdepois de amanha\b/.exec(n))) {
+      dia += 2;
+      temData = true;
+      tirar(m);
+    } else if ((m = /\bamanha\b/.exec(n))) {
+      dia += 1;
+      temData = true;
+      tirar(m);
+    } else if ((m = /\bhoje\b/.exec(n))) {
+      temData = true;
+      tirar(m);
+    } else if ((m = /\b(?:(?:n[ao]|na proxima|no proximo|nessa|nesse|nesta|neste)\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:[ -]feira)?\b/.exec(n))) {
+      const alvo = DIAS_SEMANA.indexOf(m[1]);
+      dia += (alvo - local.getUTCDay() + 7) % 7 || 7;
+      temData = true;
+      tirar(m);
+    } else if ((m = /\b(?:(?:n?o )?dia\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(n))) {
+      dia = Number(m[1]);
+      mes = Number(m[2]) - 1;
+      if (m[3]) ano = Number(m[3].length === 2 ? "20" + m[3] : m[3]);
+      else if (mes < local.getUTCMonth() || (mes === local.getUTCMonth() && dia < local.getUTCDate())) ano += 1;
+      temData = true;
+      tirar(m);
+    } else if ((m = /\b(?:n?o )?dia\s+(\d{1,2})\b/.exec(n))) {
+      dia = Number(m[1]);
+      if (dia < local.getUTCDate()) mes += 1;
+      temData = true;
+      tirar(m);
+    }
+  }
+
+  // Hora
+  if ((m = /\b(?:(?:a|as|ao|para as|pras)\s+)?meio[ -]dia\b/.exec(n))) {
+    hora = 12;
+    tirar(m);
+  } else if ((m = /\b(?:(?:a|as|ao|para as|pras|pra|por volta das)\s+)?(\d{1,2})\s*(?:h|:|hs|horas?)\s*(\d{2})?\b(?:\s*(?:min)?)?(?:\s+(?:da|de)\s+(manha|tarde|noite|madrugada))?/.exec(n))) {
+    hora = Number(m[1]);
+    minuto = m[2] ? Number(m[2]) : 0;
+    if ((m[3] === "tarde" || m[3] === "noite") && hora < 12) hora += 12;
+    tirar(m);
+  } else if ((m = /\b(?:a|as|pras)\s+(\d{1,2})\b(?:\s+(?:da|de)\s+(manha|tarde|noite))?/.exec(n))) {
+    hora = Number(m[1]);
+    if ((m[2] === "tarde" || m[2] === "noite") && hora < 12) hora += 12;
+    tirar(m);
+  }
+  // Período sem hora exata
+  if ((m = /\b(?:de|pela|a|na)\s+(manha|tarde|noite)\b/.exec(n))) {
+    if (hora === null) hora = { manha: 9, tarde: 15, noite: 20 }[m[1]];
+    tirar(m);
+  }
+
+  if (hora === null && !temData && !recorrencia) return { erro: "sem_data", resto: txt };
+  if (hora === null) hora = 9; // só o dia: avisa de manhã
+  if (hora > 23 || minuto > 59) return { erro: "hora_invalida", resto: txt };
+
+  let alvo = Date.UTC(ano, mes, dia, hora, minuto) - OFFSET_H * 3600_000;
+  if (alvo <= agora.getTime()) {
+    if (!temData) alvo += 86_400_000; // "às 8h" que já passou hoje = amanhã
+    else if (recorrencia === "semanal") alvo += 7 * 86_400_000;
+    else if (recorrencia === "mensal") {
+      const d = new Date(alvo);
+      alvo = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes());
+    } else return { erro: "passado", resto: txt };
+  }
+  return { quando: new Date(alvo).toISOString(), recorrencia, resto: txt };
+}
+
+/* ───────────── Listas ───────────── */
+
+function separarItens(s) {
+  return s
+    .split(/\s*,\s*|\s+e\s+/i)
+    .map((x) => limpar(x.replace(/^(?:o|a|os|as|um|uma|uns|umas|mais)\s+/i, "")))
+    .filter(Boolean)
+    .map((x) => {
+      const q = /^(\d+(?:[.,]\d+)?\s*(?:kg|g|l|ml|un|dz|cx|pct|pacotes?|latas?|caixas?)?)\s+(?:de\s+)?(.+)$/i.exec(x);
+      return q ? { texto: q[2], quantidade: q[1] } : { texto: x, quantidade: null };
+    });
+}
+
+function nomeLista(s) {
+  const x = limpar(
+    normal(s)
+      .replace(/^(?:a\s+)?listas?\s*/, "")
+      .replace(/^(?:d[oa]s?|de)\s+/, "")
+      .replace(/\?$/, ""),
+  );
+  if (!x) return null;
+  if (/^(super)?mercado|compras?$/.test(x)) return "mercado";
+  return x;
+}
+
+/* ───────────── Interpretação ───────────── */
+
+function interpretar(texto, agora = new Date()) {
+  const original = limpar(String(texto || ""));
+  const n = normal(original);
+  let m;
+
+  if (!original) return { tipo: "vazio" };
+
+  if (/^(oi|ola|ajuda|menu|help|comandos|\?|bom dia|boa tarde|boa noite|e ai)\b[\s!?.]*$/.test(n)) return { tipo: "ajuda" };
+
+  if (/^(?:meus |nossos |os |ver )?(?:lembretes|agenda)\??$/.test(n) || /\bo que (?:tem|temos) (?:na agenda|de lembretes?)\b/.test(n))
+    return { tipo: "ver_lembretes" };
+
+  if ((m = /^(?:cancela|cancelar|apaga|apagar|remove|remover|exclui|excluir)\s+(?:o\s+)?(?:ultimo\s+)?lembrete(?:\s+(?:de|do|da|sobre)\s+(.+))?$/.exec(n)))
+    return { tipo: "cancelar_lembrete", busca: m[1] ? limpar(original.slice(n.indexOf(m[1]))) : null };
+
+  // Lembrete: "me lembra amanhã às 8h de pagar a luz", "lembra a gente sexta de levar o lixo"
+  if ((m = /\b(?:me\s+)?(?:lembr(?:a|e|ar|ete)(?:-me)?|avisa|avise)\b/.exec(n))) {
+    let quem = "eu";
+    let resto = original;
+    const depois = n.slice(m.index + m[0].length);
+    const q = /^\s+(?:a gente|nos dois|nos|todo mundo|todos|a casa|geral|o pessoal)\b/.exec(depois);
+    const nome = /^\s+(?:[ao]\s+)([a-z]+)\b/.exec(depois);
+    let fim = m.index + m[0].length;
+    if (/^me\b/.test(n.slice(m.index)) || /-me$/.test(m[0])) quem = "eu";
+    else if (q) {
+      quem = "todos";
+      fim += q[0].length;
+    } else if (nome && !["gente"].includes(nome[1])) {
+      quem = nome[1];
+      fim += nome[0].length;
+    }
+    resto = original.slice(0, m.index) + " " + original.slice(fim);
+    const lido = lerQuando(resto, agora);
+    const oque = capitalizar(
+      limpar(
+        (lido.resto || resto)
+          .replace(/^\s*(?:lembrete|por favor)\b\s*:?/i, "")
+          .replace(/^\s*(?:de|que|pra|para|do|da|:)\s+/i, "")
+          .replace(/^\s*(?:de|que|pra|para)\s+/i, ""),
+      ),
+    );
+    if (lido.erro) return { tipo: "lembrete_incompleto", motivo: lido.erro, texto: oque };
+    if (!oque) return { tipo: "lembrete_incompleto", motivo: "sem_texto" };
+    return { tipo: "lembrete", texto: oque, quando: lido.quando, recorrencia: lido.recorrencia, para: quem };
+  }
+
+  // Riscar: "comprei leite", "tira o pão da lista"
+  if ((m = /^(?:ja\s+)?(?:comprei|compramos|comprado|peguei|pegamos|tira|tirar|risca|riscar|remove|remover)\s+(.+?)(?:\s+d[ao]s?\s+lista.*)?$/.exec(n))) {
+    const ini = n.indexOf(m[1]);
+    return { tipo: "concluir", itens: separarItens(original.slice(ini, ini + m[1].length)).map((i) => i.texto) };
+  }
+
+  // Adicionar: "põe leite e pão na lista do mercado", "acabou o café", "falta pomada na farmácia"
+  if ((m = /^(?:poe|por|coloca|colocar|coloque|adiciona|adicionar|adicione|add|inclui|incluir|anota|anotar|bota|botar|falta|faltou|faltando|acabou|acabaram|precisa de|precisamos de|comprar)\s+(.+)$/.exec(n))) {
+    const ini = n.indexOf(m[1], m.index + 1);
+    let corpo = original.slice(ini);
+    let lista = null;
+    const nc = normal(corpo);
+    const sep = /\s+(?:n[ao]s?|para a|pra)\s+((?:lista\s*)?(?:d[ao]s?\s+)?[^,]+)$/.exec(nc);
+    if (sep) {
+      lista = nomeLista(sep[1]);
+      corpo = corpo.slice(0, sep.index);
+    }
+    const itens = separarItens(corpo);
+    if (itens.length) return { tipo: "adicionar", lista, itens };
+  }
+
+  // Ver lista: "lista do mercado", "o que falta na farmácia?", "mercado?"
+  if ((m = /^(?:ver\s+)?(?:a\s+)?listas?(?:\s+(.+))?\??$/.exec(n)) || (m = /\bo que (?:tem|falta|temos)\s+n[ao]s?\s+(.+?)\??$/.exec(n)))
+    return { tipo: "ver_lista", lista: m[1] ? nomeLista(m[1]) : null };
+  if ((m = /^(mercado|supermercado|farmacia|casa|compras)\s*\??$/.exec(n))) return { tipo: "ver_lista", lista: nomeLista(m[1]) };
+
+  return { tipo: "desconhecido" };
+}
+
+if (typeof module !== "undefined") module.exports = { interpretar, normal };

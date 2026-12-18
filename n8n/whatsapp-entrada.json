@@ -1,0 +1,238 @@
+{
+  "name": "Casa - WhatsApp entrada",
+  "nodes": [
+    {
+      "id": "1f77564c-43da-48d7-929e-63e09e129a24",
+      "name": "Verificação da Meta (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f0b542b1-e8b1-4b57-b46e-86378320f5f6",
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "__CAMINHO_WEBHOOK__",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "8f9bc8b0-f981-4d34-90ce-3a45ffc728fc",
+      "name": "Conferir token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const q = $input.first().json.query || {};\nconst ok = q[\"hub.mode\"] === \"subscribe\" && q[\"hub.verify_token\"] === \"__VERIFY_TOKEN__\";\nreturn [{ json: { resposta: ok ? String(q[\"hub.challenge\"]) : \"token inválido\" } }];"
+      }
+    },
+    {
+      "id": "e5ea24e8-263e-4929-adb2-415bfdccd17c",
+      "name": "Devolver desafio",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.resposta }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "55685c37-cc76-4eaa-aff8-762dbf41d2a1",
+      "name": "Mensagem recebida (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "bcfed890-594e-46cd-9eba-99c192de8088",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "__CAMINHO_WEBHOOK__",
+        "options": {}
+      }
+    },
+    {
+      "id": "533986e3-94d0-4dae-b728-7d6b5120ad4e",
+      "name": "Interpretar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        220
+      ],
+      "parameters": {
+        "jsCode": "// Central da Casa — interpretador de mensagens do WhatsApp (pt-BR).\n// Função pura: recebe o texto e o \"agora\", devolve uma ação estruturada.\n// O mesmo código roda no nó Code do n8n (fluxo whatsapp-entrada) e nos testes (node n8n/interpretar.test.js).\n\nconst OFFSET_H = -3; // Brasília, sem horário de verão\n\n/** Minúsculas e sem acento, preservando o tamanho da string (os índices batem com o original). */\nfunction normal(s) {\n  return s\n    .split(\"\")\n    .map((c) => c.toLowerCase().normalize(\"NFD\")[0])\n    .join(\"\");\n}\n\nconst DIAS_SEMANA = [\"domingo\", \"segunda\", \"terca\", \"quarta\", \"quinta\", \"sexta\", \"sabado\"];\nconst NUMEROS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, meia: 0.5 };\n\nfunction limpar(s) {\n  return s\n    .replace(/\\s+/g, \" \")\n    .replace(/^[\\s,:;.\\-–—]+|[\\s,:;.!?\\-–—]+$/g, \"\")\n    .trim();\n}\n\nfunction capitalizar(s) {\n  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;\n}\n\n/* ───────────── Datas ───────────── */\n\n/** Lê data/hora/recorrência de um texto. Devolve { quando, recorrencia, resto } ou { erro }. */\nfunction lerQuando(original, agora) {\n  let txt = original;\n  let n = normal(txt);\n  const tirar = (m) => {\n    // apaga o trecho casado no original e no normalizado, mantendo os índices alinhados\n    const ini = m.index;\n    const fim = m.index + m[0].length;\n    txt = txt.slice(0, ini) + \" \".repeat(fim - ini) + txt.slice(fim);\n    n = n.slice(0, ini) + \" \".repeat(fim - ini) + n.slice(fim);\n  };\n\n  // \"agora\" local como campos UTC (facilita a conta)\n  const local = new Date(agora.getTime() + OFFSET_H * 3600_000);\n  let ano = local.getUTCFullYear();\n  let mes = local.getUTCMonth();\n  let dia = local.getUTCDate();\n  let hora = null;\n  let minuto = 0;\n  let temData = false;\n  let recorrencia = null;\n  let m;\n\n  // Daqui a X minutos/horas/dias\n  if ((m = /\\b(?:em|daqui(?: a)?|dentro de)\\s+(\\d+|uma?|duas|dois|tres|quatro|cinco|meia)\\s*(minutos?|min|horas?|h|dias?)\\b/.exec(n))) {\n    const qtd = /\\d/.test(m[1]) ? Number(m[1]) : NUMEROS[m[1]];\n    const ms = m[2].startsWith(\"min\") ? 60_000 : m[2].startsWith(\"h\") ? 3_600_000 : 86_400_000;\n    tirar(m);\n    const alvo = new Date(agora.getTime() + qtd * ms);\n    return { quando: alvo.toISOString(), recorrencia: null, resto: txt };\n  }\n\n  // Recorrência\n  if ((m = /\\btodo (?:o )?dia (\\d{1,2})\\b/.exec(n))) {\n    recorrencia = \"mensal\";\n    dia = Number(m[1]);\n    temData = true;\n    if (dia < local.getUTCDate()) mes += 1;\n    tirar(m);\n  } else if ((m = /\\btod[ao]s? (?:[ao]s? )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)s?(?:[ -]feiras?)?\\b/.exec(n))) {\n    recorrencia = \"semanal\";\n    const alvo = DIAS_SEMANA.indexOf(m[1]);\n    dia += (alvo - local.getUTCDay() + 7) % 7;\n    temData = true;\n    tirar(m);\n  } else if ((m = /\\btodos? (?:os )?dias?\\b/.exec(n))) {\n    recorrencia = \"diaria\";\n    tirar(m);\n  } else if ((m = /\\btoda (?:a )?semana\\b/.exec(n))) {\n    recorrencia = \"semanal\";\n    tirar(m);\n  } else if ((m = /\\btodo (?:o )?mes\\b/.exec(n))) {\n    recorrencia = \"mensal\";\n    tirar(m);\n  }\n\n  // Dia\n  if (!temData) {\n    if ((m = /\\bdepois de amanha\\b/.exec(n))) {\n      dia += 2;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\bamanha\\b/.exec(n))) {\n      dia += 1;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\bhoje\\b/.exec(n))) {\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\b(?:(?:n[ao]|na proxima|no proximo|nessa|nesse|nesta|neste)\\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:[ -]feira)?\\b/.exec(n))) {\n      const alvo = DIAS_SEMANA.indexOf(m[1]);\n      dia += (alvo - local.getUTCDay() + 7) % 7 || 7;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\b(?:(?:n?o )?dia\\s+)?(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?\\b/.exec(n))) {\n      dia = Number(m[1]);\n      mes = Number(m[2]) - 1;\n      if (m[3]) ano = Number(m[3].length === 2 ? \"20\" + m[3] : m[3]);\n      else if (mes < local.getUTCMonth() || (mes === local.getUTCMonth() && dia < local.getUTCDate())) ano += 1;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\b(?:n?o )?dia\\s+(\\d{1,2})\\b/.exec(n))) {\n      dia = Number(m[1]);\n      if (dia < local.getUTCDate()) mes += 1;\n      temData = true;\n      tirar(m);\n    }\n  }\n\n  // Hora\n  if ((m = /\\b(?:(?:a|as|ao|para as|pras)\\s+)?meio[ -]dia\\b/.exec(n))) {\n    hora = 12;\n    tirar(m);\n  } else if ((m = /\\b(?:(?:a|as|ao|para as|pras|pra|por volta das)\\s+)?(\\d{1,2})\\s*(?:h|:|hs|horas?)\\s*(\\d{2})?\\b(?:\\s*(?:min)?)?(?:\\s+(?:da|de)\\s+(manha|tarde|noite|madrugada))?/.exec(n))) {\n    hora = Number(m[1]);\n    minuto = m[2] ? Number(m[2]) : 0;\n    if ((m[3] === \"tarde\" || m[3] === \"noite\") && hora < 12) hora += 12;\n    tirar(m);\n  } else if ((m = /\\b(?:a|as|pras)\\s+(\\d{1,2})\\b(?:\\s+(?:da|de)\\s+(manha|tarde|noite))?/.exec(n))) {\n    hora = Number(m[1]);\n    if ((m[2] === \"tarde\" || m[2] === \"noite\") && hora < 12) hora += 12;\n    tirar(m);\n  }\n  // Período sem hora exata\n  if ((m = /\\b(?:de|pela|a|na)\\s+(manha|tarde|noite)\\b/.exec(n))) {\n    if (hora === null) hora = { manha: 9, tarde: 15, noite: 20 }[m[1]];\n    tirar(m);\n  }\n\n  if (hora === null && !temData && !recorrencia) return { erro: \"sem_data\", resto: txt };\n  if (hora === null) hora = 9; // só o dia: avisa de manhã\n  if (hora > 23 || minuto > 59) return { erro: \"hora_invalida\", resto: txt };\n\n  let alvo = Date.UTC(ano, mes, dia, hora, minuto) - OFFSET_H * 3600_000;\n  if (alvo <= agora.getTime()) {\n    if (!temData) alvo += 86_400_000; // \"às 8h\" que já passou hoje = amanhã\n    else if (recorrencia === \"semanal\") alvo += 7 * 86_400_000;\n    else if (recorrencia === \"mensal\") {\n      const d = new Date(alvo);\n      alvo = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes());\n    } else return { erro: \"passado\", resto: txt };\n  }\n  return { quando: new Date(alvo).toISOString(), recorrencia, resto: txt };\n}\n\n/* ───────────── Listas ───────────── */\n\nfunction separarItens(s) {\n  return s\n    .split(/\\s*,\\s*|\\s+e\\s+/i)\n    .map((x) => limpar(x.replace(/^(?:o|a|os|as|um|uma|uns|umas|mais)\\s+/i, \"\")))\n    .filter(Boolean)\n    .map((x) => {\n      const q = /^(\\d+(?:[.,]\\d+)?\\s*(?:kg|g|l|ml|un|dz|cx|pct|pacotes?|latas?|caixas?)?)\\s+(?:de\\s+)?(.+)$/i.exec(x);\n      return q ? { texto: q[2], quantidade: q[1] } : { texto: x, quantidade: null };\n    });\n}\n\nfunction nomeLista(s) {\n  const x = limpar(\n    normal(s)\n      .replace(/^(?:a\\s+)?listas?\\s*/, \"\")\n      .replace(/^(?:d[oa]s?|de)\\s+/, \"\")\n      .replace(/\\?$/, \"\"),\n  );\n  if (!x) return null;\n  if (/^(super)?mercado|compras?$/.test(x)) return \"mercado\";\n  return x;\n}\n\n/* ───────────── Interpretação ───────────── */\n\nfunction interpretar(texto, agora = new Date()) {\n  const original = limpar(String(texto || \"\"));\n  const n = normal(original);\n  let m;\n\n  if (!original) return { tipo: \"vazio\" };\n\n  if (/^(oi|ola|ajuda|menu|help|comandos|\\?|bom dia|boa tarde|boa noite|e ai)\\b[\\s!?.]*$/.test(n)) return { tipo: \"ajuda\" };\n\n  if (/^(?:meus |nossos |os |ver )?(?:lembretes|agenda)\\??$/.test(n) || /\\bo que (?:tem|temos) (?:na agenda|de lembretes?)\\b/.test(n))\n    return { tipo: \"ver_lembretes\" };\n\n  if ((m = /^(?:cancela|cancelar|apaga|apagar|remove|remover|exclui|excluir)\\s+(?:o\\s+)?(?:ultimo\\s+)?lembrete(?:\\s+(?:de|do|da|sobre)\\s+(.+))?$/.exec(n)))\n    return { tipo: \"cancelar_lembrete\", busca: m[1] ? limpar(original.slice(n.indexOf(m[1]))) : null };\n\n  // Lembrete: \"me lembra amanhã às 8h de pagar a luz\", \"lembra a gente sexta de levar o lixo\"\n  if ((m = /\\b(?:me\\s+)?(?:lembr(?:a|e|ar|ete)(?:-me)?|avisa|avise)\\b/.exec(n))) {\n    let quem = \"eu\";\n    let resto = original;\n    const depois = n.slice(m.index + m[0].length);\n    const q = /^\\s+(?:a gente|nos dois|nos|todo mundo|todos|a casa|geral|o pessoal)\\b/.exec(depois);\n    const nome = /^\\s+(?:[ao]\\s+)([a-z]+)\\b/.exec(depois);\n    let fim = m.index + m[0].length;\n    if (/^me\\b/.test(n.slice(m.index)) || /-me$/.test(m[0])) quem = \"eu\";\n    else if (q) {\n      quem = \"todos\";\n      fim += q[0].length;\n    } else if (nome && ![\"gente\"].includes(nome[1])) {\n      quem = nome[1];\n      fim += nome[0].length;\n    }\n    resto = original.slice(0, m.index) + \" \" + original.slice(fim);\n    const lido = lerQuando(resto, agora);\n    const oque = capitalizar(\n      limpar(\n        (lido.resto || resto)\n          .replace(/^\\s*(?:lembrete|por favor)\\b\\s*:?/i, \"\")\n          .replace(/^\\s*(?:de|que|pra|para|do|da|:)\\s+/i, \"\")\n          .replace(/^\\s*(?:de|que|pra|para)\\s+/i, \"\"),\n      ),\n    );\n    if (lido.erro) return { tipo: \"lembrete_incompleto\", motivo: lido.erro, texto: oque };\n    if (!oque) return { tipo: \"lembrete_incompleto\", motivo: \"sem_texto\" };\n    return { tipo: \"lembrete\", texto: oque, quando: lido.quando, recorrencia: lido.recorrencia, para: quem };\n  }\n\n  // Riscar: \"comprei leite\", \"tira o pão da lista\"\n  if ((m = /^(?:ja\\s+)?(?:comprei|compramos|comprado|peguei|pegamos|tira|tirar|risca|riscar|remove|remover)\\s+(.+?)(?:\\s+d[ao]s?\\s+lista.*)?$/.exec(n))) {\n    const ini = n.indexOf(m[1]);\n    return { tipo: \"concluir\", itens: separarItens(original.slice(ini, ini + m[1].length)).map((i) => i.texto) };\n  }\n\n  // Adicionar: \"põe leite e pão na lista do mercado\", \"acabou o café\", \"falta pomada na farmácia\"\n  if ((m = /^(?:poe|por|coloca|colocar|coloque|adiciona|adicionar|adicione|add|inclui|incluir|anota|anotar|bota|botar|falta|faltou|faltando|acabou|acabaram|precisa de|precisamos de|comprar)\\s+(.+)$/.exec(n))) {\n    const ini = n.indexOf(m[1], m.index + 1);\n    let corpo = original.slice(ini);\n    let lista = null;\n    const nc = normal(corpo);\n    const sep = /\\s+(?:n[ao]s?|para a|pra)\\s+((?:lista\\s*)?(?:d[ao]s?\\s+)?[^,]+)$/.exec(nc);\n    if (sep) {\n      lista = nomeLista(sep[1]);\n      corpo = corpo.slice(0, sep.index);\n    }\n    const itens = separarItens(corpo);\n    if (itens.length) return { tipo: \"adicionar\", lista, itens };\n  }\n\n  // Ver lista: \"lista do mercado\", \"o que falta na farmácia?\", \"mercado?\"\n  if ((m = /^(?:ver\\s+)?(?:a\\s+)?listas?(?:\\s+(.+))?\\??$/.exec(n)) || (m = /\\bo que (?:tem|falta|temos)\\s+n[ao]s?\\s+(.+?)\\??$/.exec(n)))\n    return { tipo: \"ver_lista\", lista: m[1] ? nomeLista(m[1]) : null };\n  if ((m = /^(mercado|supermercado|farmacia|casa|compras)\\s*\\??$/.exec(n))) return { tipo: \"ver_lista\", lista: nomeLista(m[1]) };\n\n  return { tipo: \"desconhecido\" };\n}\n\nif (typeof module !== \"undefined\") module.exports = { interpretar, normal };\n\n// ── n8n: extrai as mensagens do webhook da Meta e interpreta cada uma ──\nconst saida = [];\nfor (const item of $input.all()) {\n  const corpo = item.json.body || item.json;\n  for (const entrada of corpo.entry || []) {\n    for (const mudanca of entrada.changes || []) {\n      for (const msg of (mudanca.value || {}).messages || []) {\n        const texto = msg.type === \"text\" ? msg.text.body : \"\";\n        const acao = msg.type === \"text\" ? interpretar(texto, new Date()) : { tipo: \"nao_texto\" };\n        saida.push({ json: { de: msg.from, wa_id: msg.id, texto, acao } });\n      }\n    }\n  }\n}\nreturn saida; // status de entrega (lido, entregue) não geram itens e o fluxo para aqui\n"
+      }
+    },
+    {
+      "id": "370f179c-414f-467d-bba8-6c801f5c190c",
+      "name": "Gravar no Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/processar_comando",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_whatsapp: $json.de, p_wa_id: $json.wa_id, p_texto: $json.texto, p_acao: $json.acao }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "50ef2d93-d449-4686-b1b9-2e621c07a21e",
+      "name": "Tem resposta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7e92b842-d4e6-4039-9aaf-0b3356c3c04e",
+              "leftValue": "={{ $json.resposta }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "fe1239d2-1643-4967-b770-73e199235b2b",
+      "name": "Responder no WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        200
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "WhatsApp token"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v25.0/__PHONE_ID__/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: \"whatsapp\", to: $json.para, type: \"text\", text: { body: $json.resposta } }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Verificação da Meta (GET)": {
+      "main": [
+        [
+          {
+            "node": "Conferir token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir token": {
+      "main": [
+        [
+          {
+            "node": "Devolver desafio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensagem recebida (POST)": {
+      "main": [
+        [
+          {
+            "node": "Interpretar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar": {
+      "main": [
+        [
+          {
+            "node": "Gravar no Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar no Supabase": {
+      "main": [
+        [
+          {
+            "node": "Tem resposta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem resposta?": {
+      "main": [
+        [
+          {
+            "node": "Responder no WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}

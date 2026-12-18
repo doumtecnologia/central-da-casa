@@ -1,18 +1,36 @@
 # Fluxos do n8n
 
-Os fluxos ficam aqui exportados em JSON, **sem credenciais** (o n8n não exporta segredos).
+O n8n é a ponte entre o WhatsApp (Cloud API da Meta) e o Supabase. A inteligência fica em dois lugares versionados aqui:
 
-| Fluxo | Status |
+- **`interpretar.js`**: entende frases em português ("põe leite na lista", "me lembra amanhã às 8h de pagar a luz") e devolve uma ação estruturada. É uma função pura, testada com `node --test n8n/interpretar.test.js`.
+- **`supabase/migrations/0002_whatsapp.sql`**: `processar_comando()` grava a ação e monta a resposta; `lembretes_para_enviar()` e `finalizar_lembrete()` cuidam do disparo e da recorrência.
+
+| Fluxo | O que faz |
 |---|---|
-| `whatsapp-entrada.json` — recebe mensagens, entende e grava | em construção |
-| `lembretes-disparo.json` — roda a cada minuto e envia lembretes | em construção |
+| `whatsapp-entrada.json` | Webhook da Meta → interpreta → `processar_comando` → responde no WhatsApp |
+| `lembretes-disparo.json` | A cada minuto: lembretes vencidos → envia → marca enviado (ou agenda o próximo, se recorrente) |
 
-## Credenciais necessárias no n8n
+Os JSON são gerados por `montar.js`, que embute o interpretador no nó Code. No repositório eles vêm com marcadores (`__SUPABASE_URL__`, `__PHONE_ID__`, `__CAMINHO_WEBHOOK__`, `__VERIFY_TOKEN__`). Para gerar a sua versão:
 
-- **Supabase:** URL do projeto + chave `service_role` (só no n8n).
-- **WhatsApp Cloud API:** token permanente do usuário de sistema + ID do número.
-- **Home Assistant (opcional):** token de longa duração.
+```bash
+SAIDA=/tmp/meus-fluxos SUPABASE_URL=https://xxxx.supabase.co PHONE_ID=123 \
+CAMINHO_WEBHOOK="wa-$(openssl rand -hex 12)" VERIFY_TOKEN="$(openssl rand -hex 16)" \
+node n8n/montar.js
+```
 
-## Regra de ouro
+## Credenciais no n8n (tipo *Header Auth*)
 
-O fluxo de entrada responde **apenas** a números presentes em `membros`. Qualquer outro remetente é ignorado — importante quando o número é compartilhado com um WhatsApp Business.
+| Nome | Header | Valor |
+|---|---|---|
+| `Supabase casa` | `apikey` | chave secreta do projeto (`sb_secret_…`) |
+| `WhatsApp token` | `Authorization` | `Bearer <token do usuário de sistema>` |
+
+## Segurança
+
+- A URL do webhook tem um trecho aleatório; o `GET` de verificação confere o `verify_token`.
+- `processar_comando` só responde a números cadastrados em `membros` (aceita o wa_id brasileiro sem o 9) e ignora reenvios da Meta pelo `wa_message_id`.
+- As funções são revogadas de `anon` e `authenticated`: só a chave secreta, guardada no n8n, chega nelas.
+
+## Limite da API
+
+Fora da janela de 24 h após a última mensagem da pessoa, a Meta só entrega **modelos aprovados**. O disparo hoje manda texto livre; o próximo passo é o modelo `lembrete_casa` (categoria utilidade).
