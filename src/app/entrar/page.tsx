@@ -5,7 +5,7 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 
 export default function Entrar() {
   const [email, setEmail] = useState("");
-  const [estado, setEstado] = useState<"livre" | "enviando" | "enviado" | "erro" | "entrando">("livre");
+  const [estado, setEstado] = useState<"livre" | "enviando" | "enviado" | "erro">("livre");
 
   // Convites do painel do Supabase voltam com os tokens no "#" da URL (fluxo implícito).
   useEffect(() => {
@@ -13,7 +13,6 @@ export default function Entrar() {
     const access_token = hash.get("access_token");
     const refresh_token = hash.get("refresh_token");
     if (!access_token || !refresh_token) return;
-    setEstado("entrando");
     criarClienteNavegador()
       .auth.setSession({ access_token, refresh_token })
       .then(({ error }) => {
@@ -46,9 +45,7 @@ export default function Entrar() {
           <p className="mt-1 text-sm text-stone-500">Listas, lembretes e a rotina da casa num lugar só.</p>
         </div>
 
-        {estado === "entrando" ? (
-          <p className="text-center text-sm text-stone-500">Entrando…</p>
-        ) : estado === "enviado" ? (
+        {estado === "enviado" ? (
           <p className="rounded-2xl bg-emerald-50 p-4 text-center text-sm text-emerald-800">
             Pronto! Abra o link que enviamos para <strong>{email}</strong>.
           </p>
