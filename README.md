@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Central da Casa
 
-## Getting Started
+Uma central para organizar a casa a dois: **listas, lembretes e rotina**, pelo **WhatsApp** e por um **painel web**, integrada ao **Home Assistant**. Tudo em infraestrutura própria, sem app de terceiros guardando a vida da família.
 
-First, run the development server:
+> Projeto pessoal, aberto para quem quiser montar o seu. Em construção — veja o [roadmap](#roadmap).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Como funciona
+
+```
+WhatsApp (os moradores)
+        │
+        ▼
+n8n ──► entende a mensagem ──► Supabase (Postgres + Auth + RLS)
+ │                                   ▲
+ ├── dispara lembretes no horário ───┤
+ └── Home Assistant (casa, presença) ┘
+                                     │
+                     Painel web (Next.js na Vercel)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Peça | Papel |
+|---|---|
+| **Supabase** | Banco de dados e login. Cada morador só enxerga a própria casa (Row Level Security). |
+| **Painel (este repo)** | Next.js 16 na Vercel: listas, lembretes, visão geral. Instalável no celular. |
+| **n8n** | Recebe e responde o WhatsApp (Cloud API), dispara os lembretes, fala com o Home Assistant. |
+| **Home Assistant** | Contexto da casa: presença, dispositivos, automações. |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Mais detalhes em [docs/arquitetura.md](docs/arquitetura.md).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Rodando o seu
 
-## Learn More
+1. **Supabase:** crie um projeto e rode [`supabase/migrations/0001_base.sql`](supabase/migrations/0001_base.sql) no SQL Editor.
+2. **Moradores:** copie [`supabase/seed.exemplo.sql`](supabase/seed.exemplo.sql), coloque nomes, WhatsApps e e-mails reais e rode. Não faça commit da cópia.
+3. **Login:** em *Authentication → Users*, convide os e-mails dos moradores. Só convidados entram (`shouldCreateUser: false`). Em *URL Configuration*, cadastre a URL do painel e `/auth/callback`.
+4. **Painel:** importe o repositório na Vercel com as variáveis do [`.env.example`](.env.example).
+5. **WhatsApp e lembretes:** veja [n8n/README.md](n8n/README.md).
 
-To learn more about Next.js, take a look at the following resources:
+Desenvolvimento local:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+cp .env.example .env.local   # preencha
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Segurança e privacidade
 
-## Deploy on Vercel
+- Nenhum dado real vive neste repositório: só código, esquema e exemplos.
+- O painel usa a chave pública (anon/publishable); quem protege os dados é o RLS.
+- A chave `service_role` fica **apenas** no n8n, nunca no painel nem no Git.
+- O robô do WhatsApp responde **somente** aos números cadastrados em `membros`.
+- Pagamentos não são executados pelo sistema: ele lembra e mostra o código; a pessoa paga no app do banco.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Roadmap
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Esquema base: casa, membros, listas, lembretes, log de mensagens
+- [x] Painel: login por link mágico, listas, lembretes
+- [ ] n8n: WhatsApp → listas e lembretes (com IA para entender a frase)
+- [ ] n8n: disparo de lembretes e recorrência
+- [ ] Contas a pagar (vencimentos, boletos, Pix copia e cola)
+- [ ] Conta conjunta via Open Finance (somente leitura)
+- [ ] Home Assistant: presença e gatilhos ("chegou em casa → lembra da lista")
+
+## Licença
+
+[MIT](LICENSE)
