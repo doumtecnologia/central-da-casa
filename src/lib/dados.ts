@@ -27,15 +27,4 @@ export async function membroAtual() {
   return { supabase, membro, email: auth.user.email };
 }
 
-export const FUSO = "America/Sao_Paulo";
-
-export function formatarQuando(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: FUSO,
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(iso));
-}
+export { FUSO, formatarQuando } from "@/lib/datas";

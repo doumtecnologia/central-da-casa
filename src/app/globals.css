@@ -1,9 +1,70 @@
 @import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/* Paleta da Central: fundo frio, tinta quase preta, acento índigo-violeta. */
+:root {
+  --fundo: #f1f2f7;
+  --cartao: #ffffff;
+  --cartao-2: #f6f7fb;
+  --borda: #e4e6ef;
+  --tinta: #0d1020;
+  --suave: #6b7186;
+  --acento: #5b4cf0;
+  --acento-forte: #4434d8;
+  --acento-claro: #ecebff;
+  --ok: #16a34a;
+  --alerta: #f97316;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fundo: #0a0c14;
+    --cartao: #131624;
+    --cartao-2: #1a1e2f;
+    --borda: #252a3d;
+    --tinta: #eef0f8;
+    --suave: #8b91a8;
+    --acento: #7b6dff;
+    --acento-forte: #9488ff;
+    --acento-claro: #221f45;
+    --ok: #22c55e;
+    --alerta: #fb923c;
+  }
+}
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-fundo: var(--fundo);
+  --color-cartao: var(--cartao);
+  --color-cartao-2: var(--cartao-2);
+  --color-borda: var(--borda);
+  --color-tinta: var(--tinta);
+  --color-suave: var(--suave);
+  --color-acento: var(--acento);
+  --color-acento-forte: var(--acento-forte);
+  --color-acento-claro: var(--acento-claro);
+  --color-ok: var(--ok);
+  --color-alerta: var(--alerta);
 }
 
 body {
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-sans);
+  background: var(--fundo);
+  color: var(--tinta);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Fundo da tela de entrada e do destaque: gradiente com brilho. */
+.gradiente-casa {
+  background:
+    radial-gradient(120% 90% at 100% 0%, #ff6fb5 0%, transparent 45%),
+    radial-gradient(90% 80% at 0% 100%, #22d3ee 0%, transparent 50%),
+    linear-gradient(135deg, #4434d8 0%, #6d3df5 55%, #8b5cf6 100%);
+}
+
+.sem-barra::-webkit-scrollbar {
+  display: none;
+}
+.sem-barra {
+  scrollbar-width: none;
 }

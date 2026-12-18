@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ArrowRight, House, MailCheck } from "lucide-react";
+import { botao, campo } from "@/components";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
 export default function Entrar() {
@@ -35,43 +37,58 @@ export default function Entrar() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-3xl bg-white p-8 shadow-sm ring-1 ring-stone-200">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-2xl bg-emerald-600 text-2xl text-white">
-            ⌂
+    <main className="gradiente-casa relative flex min-h-dvh items-center justify-center overflow-hidden p-5">
+      <div className="pointer-events-none absolute -left-24 top-10 size-72 rounded-full bg-white/10 blur-3xl" />
+      <div className="relative w-full max-w-sm">
+        <div className="mb-8 text-center text-white">
+          <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-[22px] bg-white/15 ring-1 ring-white/30 backdrop-blur">
+            <House className="size-8" strokeWidth={2.2} />
           </div>
-          <h1 className="text-xl font-semibold">Central da Casa</h1>
-          <p className="mt-1 text-sm text-stone-500">Listas, lembretes e a rotina da casa num lugar só.</p>
+          <h1 className="text-3xl font-extrabold tracking-tight">Central da Casa</h1>
+          <p className="mt-2 text-[15px] text-white/80">Listas, lembretes e contas da casa, também pelo WhatsApp.</p>
         </div>
 
-        {estado === "enviado" ? (
-          <p className="rounded-2xl bg-emerald-50 p-4 text-center text-sm text-emerald-800">
-            Pronto! Abra o link que enviamos para <strong>{email}</strong>.
-          </p>
-        ) : (
-          <form onSubmit={enviar} className="space-y-3">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="seu@email.com"
-              className="w-full rounded-xl border border-stone-200 px-4 py-3 outline-none focus:border-emerald-600"
-            />
-            <button
-              disabled={estado === "enviando"}
-              className="w-full rounded-xl bg-emerald-600 py-3 font-medium text-white hover:bg-emerald-700 disabled:opacity-60"
-            >
-              {estado === "enviando" ? "Enviando…" : "Receber link de acesso"}
-            </button>
-            {estado === "erro" && (
-              <p className="text-center text-sm text-red-600">
-                Não foi possível enviar. Este e-mail foi convidado?
+        <div className="rounded-[32px] bg-cartao p-6 text-tinta shadow-[0_30px_60px_-20px_rgba(20,10,60,0.55)]">
+          {estado === "enviado" ? (
+            <div className="py-2 text-center">
+              <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-2xl bg-acento-claro text-acento">
+                <MailCheck className="size-6" />
+              </div>
+              <p className="font-bold">Confira seu e-mail</p>
+              <p className="mt-1 text-sm text-suave">
+                Enviamos um link para <strong className="text-tinta">{email}</strong>. Abra neste mesmo navegador.
               </p>
-            )}
-          </form>
-        )}
+            </div>
+          ) : (
+            <form onSubmit={enviar} className="space-y-3">
+              <label className="block text-sm font-semibold" htmlFor="email">
+                Seu e-mail
+              </label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="voce@email.com"
+                className={campo}
+              />
+              <button disabled={estado === "enviando"} className={`${botao} w-full disabled:opacity-60`}>
+                {estado === "enviando" ? "Enviando…" : "Receber link de acesso"}
+                {estado !== "enviando" && <ArrowRight className="size-4" />}
+              </button>
+              {estado === "erro" && (
+                <p className="text-center text-sm text-red-500">Não foi possível enviar. Este e-mail foi convidado?</p>
+              )}
+            </form>
+          )}
+        </div>
+        <p className="mt-6 text-center text-xs text-white/70">
+          Acesso só para convidados ·{" "}
+          <a href="/demo" className="font-semibold text-white underline-offset-2 hover:underline">
+            ver demonstração
+          </a>
+        </p>
       </div>
     </main>
   );
