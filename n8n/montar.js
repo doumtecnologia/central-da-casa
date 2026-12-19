@@ -344,7 +344,7 @@ const telegram = {
         mode: "runOnceForEachItem",
         jsCode: `${PARA_HTML}
 if (!$json.resposta) return null; // mensagem repetida: não responde
-return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta), pedir_contato: !!$json.pedir_contato } };`,
+return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta), pedir_contato: $json.pedir_contato ? "sim" : "" } };`,
       },
     },
     naoVazio("pedir_contato", "Pedir contato?", [1940, 0]),

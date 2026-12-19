@@ -1,5 +1,6 @@
 -- Central da Casa — migração 0005: respostas livres da IA (Claude)
 -- processar_comando ganha o tipo 'responder'. Corpo igual ao da 0002, mais esse caso.
+-- Corrige também: "põe X na lista" sem nome de lista tentava recriar a lista Mercado (sem_acento(null) devolve '').
 
 create or replace function processar_comando(p_whatsapp text, p_wa_id text, p_texto text, p_acao jsonb)
 returns jsonb
@@ -37,10 +38,10 @@ begin
   when 'adicionar' then
     select * into v_lista from listas
      where casa_id = v_membro.casa_id
-       and sem_acento(nome) = coalesce(sem_acento(p_acao ->> 'lista'), 'mercado');
+       and sem_acento(nome) = sem_acento(coalesce(nullif(p_acao ->> 'lista', ''), 'mercado'));
     if v_lista.id is null then
       insert into listas (casa_id, nome)
-      values (v_membro.casa_id, initcap(coalesce(p_acao ->> 'lista', 'Mercado')))
+      values (v_membro.casa_id, initcap(coalesce(nullif(p_acao ->> 'lista', ''), 'Mercado')))
       returning * into v_lista;
     end if;
     for v_item in select * from jsonb_array_elements(p_acao -> 'itens') loop
