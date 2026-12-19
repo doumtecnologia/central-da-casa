@@ -260,8 +260,32 @@ const disparo = {
     rpc("lembretes_para_enviar", "{}", [220, 0], { name: "Lembretes vencidos" }),
     naoVazio("lembrete_id", "Tem lembrete?", [440, 0]),
     naoVazio("telegram_id", "Tem Telegram?", [660, -20]),
-    enviarTelegram("Lembrete no Telegram", [880, -100], "={{ $json.telegram_id }}", "={{ '⏰ <b>Lembrete</b>\\n' + $json.texto.replace(/&/g,'&amp;').replace(/</g,'&lt;') }}", { onError: "continueRegularOutput" }),
-    enviarWhatsApp("$json.whatsapp", '"⏰ *Lembrete*\\n" + $json.texto', [880, 60], "Enviar lembrete", { onError: "continueRegularOutput" }),
+    enviarTelegram("Lembrete no Telegram", [880, -100], "={{ $json.telegram_id }}", "={{ $json.comando_alexa ? '🏠 Pedi para a Alexa: <b>' + $json.comando_alexa.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</b>' : '⏰ <b>Lembrete</b>\\n' + $json.texto.replace(/&/g,'&amp;').replace(/</g,'&lt;') }}", { onError: "continueRegularOutput" }),
+    enviarWhatsApp("$json.whatsapp", '$json.comando_alexa ? "🏠 Pedi para a Alexa: *" + $json.comando_alexa + "*" : "⏰ *Lembrete*\\n" + $json.texto', [880, 60], "Enviar lembrete", { onError: "continueRegularOutput" }),
+    {
+      id: id(), name: "Comandos da casa", type: "n8n-nodes-base.code", typeVersion: 2, position: [660, 360],
+      parameters: {
+        jsCode: `// Lembretes com comando_alexa: executa uma vez por lembrete (mesmo que tenha vários destinatários).
+const vistos = new Set();
+return $input.all()
+  .filter((i) => i.json.comando_alexa && !vistos.has(i.json.lembrete_id) && vistos.add(i.json.lembrete_id))
+  .map((i) => ({ json: { alexa: i.json.comando_alexa } }));`,
+      },
+    },
+    {
+      id: id(), name: "Executar comando agendado", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [880, 360],
+      credentials: credHA, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: `${HA_URL}/api/services/alexa_devices/send_text_command`,
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendBody: true,
+        specifyBody: "json",
+        jsonBody: `={{ JSON.stringify({ device_id: "${ALEXA_APARELHO}", text_command: $json.alexa }) }}`,
+        options: {},
+      },
+    },
     rpc(
       "finalizar_lembrete",
       "={{ JSON.stringify({ p_id: $('Tem lembrete?').item.json.lembrete_id, p_ok: !$json.error }) }}",
@@ -303,6 +327,7 @@ return $input.all()
         [
           { node: "Tem Telegram?", type: "main", index: 0 },
           { node: "Avisar na Alexa?", type: "main", index: 0 },
+          { node: "Comandos da casa", type: "main", index: 0 },
         ],
         [],
       ],
@@ -313,6 +338,7 @@ return $input.all()
     "Lembrete no Telegram": { main: [[{ node: "Marcar como enviado", type: "main", index: 0 }]] },
     "Enviar lembrete": { main: [[{ node: "Marcar como enviado", type: "main", index: 0 }]] },
     "Avisar na Alexa?": { main: [[{ node: "Falar na Alexa", type: "main", index: 0 }]] },
+    "Comandos da casa": { main: [[{ node: "Executar comando agendado", type: "main", index: 0 }]] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };

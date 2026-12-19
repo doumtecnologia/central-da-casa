@@ -114,3 +114,14 @@ test("casa conectada vai para a Alexa", () => {
   assert.equal(interpretar("poe leite na lista", AGORA).tipo, "adicionar");
   assert.equal(interpretar("apaga o último lembrete", AGORA).tipo, "cancelar_lembrete");
 });
+
+test("comando da casa com hora vira ação agendada", () => {
+  const a = interpretar("liga o ar às 22h", AGORA);
+  assert.equal(a.tipo, "casa");
+  assert.equal(a.comando, "liga o ar");
+  assert.ok(new Date(a.quando) > AGORA);
+  assert.equal(interpretar("liga o ar todo dia às 18h", AGORA).recorrencia, "diaria");
+  assert.equal(interpretar("desliga a TV daqui 1 hora", AGORA).comando, "desliga a tv");
+  assert.deepEqual(interpretar("liga o ar por favor", AGORA), { tipo: "casa", comando: "liga o ar" });
+  assert.equal(interpretar("liga o ar às 25h", AGORA).motivo, "hora_invalida");
+});

@@ -2,7 +2,7 @@
 
 **Uma central doméstica para organizar a casa a dois: listas, lembretes, contas e aparelhos, por mensagem (Telegram e WhatsApp), por um painel web e pela Alexa, com o Claude entendendo o jeito brasileiro de falar.** Tudo em infraestrutura própria, sem um app de terceiros guardando a rotina da família.
 
-[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; versão 0.8.0 ([changelog](CHANGELOG.md))
+[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; versão 0.9.0 ([changelog](CHANGELOG.md))
 
 ![Telas do painel: entrada, início, listas e lembretes](docs/img/vitrine.png)
 
@@ -82,7 +82,7 @@ src/
   ui/telas.tsx       telas (recebem dados e ações por props)
   lib/               Supabase, datas em America/Sao_Paulo
 supabase/migrations/ esquema, RLS e funções (0001 base, 0002 WhatsApp, 0003 Alexa, 0004 Telegram,
-                     0005 IA, 0006 resumo da manhã, 0007 casa conectada)
+                     0005 IA, 0006 resumo da manhã, 0007 casa conectada, 0008 comandos agendados)
 n8n/                 interpretador e camada de IA (com testes), gerador dos fluxos e os fluxos exportados
 docs/                arquitetura, produto, telas e decisões (docs/decisoes)
 ```
@@ -120,6 +120,7 @@ node --test n8n/interpretar.test.js
 - [x] Claude para frases fora do padrão e conversa
 - [x] Resumo da manhã às 7h
 - [x] Casa conectada: "liga o ar", "desliga a TV" pela Alexa (apelidos por casa)
+- [x] Comandos da casa agendados: "liga o ar todo dia às 18h"
 - [ ] Confirmar com ✅ no lembrete; se ninguém confirmar, a Alexa avisa
 - [ ] Número definitivo da casa na Cloud API e modelo de mensagem para lembretes fora da janela de 24 h
 - [ ] Contas a pagar: conta de luz lida do e-mail, conta de água por foto, alerta de vencimento

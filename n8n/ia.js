@@ -27,11 +27,11 @@ const FERRAMENTA = {
         },
       },
       texto: { type: "string", description: "Em lembrete: o que lembrar, começando com verbo no infinitivo. Em responder: a resposta para o morador, curta e em português do Brasil." },
-      quando: { type: "string", description: "Data e hora do lembrete em ISO 8601 com fuso -03:00, sempre no futuro." },
+      quando: { type: "string", description: "Data e hora do lembrete (ou do comando da casa, quando a pessoa pede para depois) em ISO 8601 com fuso -03:00, sempre no futuro." },
       recorrencia: { type: "string", enum: ["diaria", "semanal", "mensal"] },
       para: { type: "string", description: "eu (quem mandou), todos (a casa) ou o primeiro nome de um morador." },
       busca: { type: "string", description: "Em cancelar_lembrete: palavra do lembrete a cancelar." },
-      comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo. Ex.: liga o ar da sala, desliga a tv." },
+      comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo e sem a hora. Ex.: liga o ar da sala, desliga a tv. Se a pessoa pedir para depois, preencha quando (e recorrencia, se repetir)." },
     },
     required: ["tipo"],
   },
@@ -109,7 +109,13 @@ function lerRespostaIA(resposta, agora = new Date()) {
     }
     case "casa": {
       const comando = limpo(e.comando, 120).toLowerCase();
-      return comando ? { tipo: "casa", comando } : { tipo: "desconhecido" };
+      if (!comando) return { tipo: "desconhecido" };
+      if (!e.quando) return { tipo: "casa", comando };
+      const quando = new Date(e.quando);
+      if (isNaN(quando.getTime())) return { tipo: "casa", comando };
+      if (quando.getTime() <= agora.getTime()) return { tipo: "lembrete_incompleto", motivo: "passado", texto: comando };
+      const recorrencia = ["diaria", "semanal", "mensal"].includes(e.recorrencia) ? e.recorrencia : null;
+      return { tipo: "casa", comando, quando: quando.toISOString(), recorrencia };
     }
     case "responder": {
       const texto = limpo(e.texto, 1000);

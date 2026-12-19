@@ -193,7 +193,15 @@ function interpretar(texto, agora = new Date()) {
   if (
     /^(?:alexa,?\s+)?(?:liga|ligar|desliga|desligar|acende|acender|apaga|apagar|aumenta|aumentar|abaixa|abaixar|diminui|diminuir|muda|mudar|coloca|colocar|poe|pausa|pausar|para de tocar)\s+(?:o |a |os |as )?(?:ar\b|ar[- ]condicionado|tv\b|televisao|luz|luzes|lampada|abajur|ventilador|som\b|volume|tomada|cafeteira|canal|temperatura)/.test(n)
   )
-    return { tipo: "casa", comando: limpar(original.replace(/^alexa,?\s+/i, "")).toLowerCase().replace(/\bar[- ]condicionado\b/g, "ar") };
+  {
+    // Com hora ("liga o ar às 22h", "desliga a TV daqui 1 hora", "todo dia às 18h") vira ação agendada.
+    const base = limpar(original.replace(/^alexa,?\s+/i, ""));
+    const ajustar = (t) => limpar(t).toLowerCase().replace(/\bar[- ]condicionado\b/g, "ar").replace(/[\s,.!]*(?:por favor)?[\s,.!]*$/, "");
+    const lido = lerQuando(base, agora);
+    if (lido.erro === "passado" || lido.erro === "hora_invalida") return { tipo: "lembrete_incompleto", motivo: lido.erro, texto: ajustar(lido.resto) };
+    if (lido.quando) return { tipo: "casa", comando: ajustar(lido.resto), quando: lido.quando, recorrencia: lido.recorrencia };
+    return { tipo: "casa", comando: ajustar(base) };
+  }
 
   if (/^(?:meus |nossos |os |ver )?(?:lembretes|agenda)\??$/.test(n) || /\bo que (?:tem|temos) (?:na agenda|de lembretes?)\b/.test(n))
     return { tipo: "ver_lembretes" };

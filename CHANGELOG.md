@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.9.0] — 2026-12-19
+
+### Adicionado
+- Comandos da casa com hora: "liga o ar às 22h", "desliga a TV daqui 1 hora", "liga o ar todo dia às 18h". Viram um lembrete com `comando_alexa`; o disparo executa na Alexa na hora e avisa quem pediu (migração `0008`).
+- Aparelho `tv` com apelidos ("televisão", "tv da sala").
+
+### Corrigido
+- "liga o ar daqui 2 minutos" era executado na hora, ignorando o horário.
+- "por favor" no fim do comando ia junto para a Alexa.
+
 ## [0.8.0] — 2026-12-19
 
 ### Adicionado

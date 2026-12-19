@@ -50,3 +50,9 @@ test("casa pela IA", () => {
   assert.deepEqual(lerRespostaIA(resp({ tipo: "casa", comando: "Liga o ar da sala" }), AGORA), { tipo: "casa", comando: "liga o ar da sala" });
   assert.deepEqual(lerRespostaIA(resp({ tipo: "casa" }), AGORA), { tipo: "desconhecido" });
 });
+
+test("casa agendada pela IA", () => {
+  const a = lerRespostaIA(resp({ tipo: "casa", comando: "liga o ar", quando: "2026-12-19T22:00:00-03:00", recorrencia: "diaria" }), AGORA);
+  assert.deepEqual(a, { tipo: "casa", comando: "liga o ar", quando: "2026-12-20T01:00:00.000Z", recorrencia: "diaria" });
+  assert.equal(lerRespostaIA(resp({ tipo: "casa", comando: "liga o ar", quando: "2026-12-01T10:00:00-03:00" }), AGORA).motivo, "passado");
+});

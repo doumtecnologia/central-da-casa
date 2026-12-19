@@ -2,7 +2,7 @@
   "name": "Casa - lembretes (disparo)",
   "nodes": [
     {
-      "id": "0ce47969-d3c0-4acd-aa6e-e116551cc037",
+      "id": "a9855376-c97d-403d-a0ba-b4429d590fa5",
       "name": "A cada minuto",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "a3e93553-a313-40b0-9617-503e4d14e7b1",
+      "id": "31e98524-24d8-46eb-a856-9d572b14100c",
       "name": "Lembretes vencidos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "4972752e-2899-4068-8115-f056a170d5a1",
+      "id": "63800b09-160b-43c8-8fa9-be6670d1d1da",
       "name": "Tem lembrete?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "212cfc78-902e-45a8-a1a1-165d17f26144",
+              "id": "b0ef9d73-acb2-4499-b5dd-ff4070e032b0",
               "leftValue": "={{ $json.lembrete_id }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "de1dd882-5002-4d5d-84fa-9865373d31fd",
+      "id": "7881555c-8058-480d-a761-c24bc7f599a2",
       "name": "Tem Telegram?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -100,7 +100,7 @@
           },
           "conditions": [
             {
-              "id": "5a0c99a4-d6fa-4d7b-ae25-fe2d54e69ad9",
+              "id": "4a6d4fbc-f55a-4cd6-9b63-5159c6024a8b",
               "leftValue": "={{ $json.telegram_id }}",
               "rightValue": "",
               "operator": {
@@ -116,7 +116,7 @@
       }
     },
     {
-      "id": "a7709a39-d81b-4fdc-a389-1f259ba3b0a3",
+      "id": "e2d0f871-07c4-4b53-8c44-713ce0f32c68",
       "name": "Lembrete no Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -132,7 +132,7 @@
       },
       "parameters": {
         "chatId": "={{ $json.telegram_id }}",
-        "text": "={{ '⏰ <b>Lembrete</b>\\n' + $json.texto.replace(/&/g,'&amp;').replace(/</g,'&lt;') }}",
+        "text": "={{ $json.comando_alexa ? '🏠 Pedi para a Alexa: <b>' + $json.comando_alexa.replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</b>' : '⏰ <b>Lembrete</b>\\n' + $json.texto.replace(/&/g,'&amp;').replace(/</g,'&lt;') }}",
         "additionalFields": {
           "appendAttribution": false,
           "parse_mode": "HTML"
@@ -141,7 +141,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "ee4e0b41-9e29-4238-8dad-81be7c4af4b3",
+      "id": "5056eb0a-f6bb-4bdd-8af6-c8e4d2873607",
       "name": "Enviar lembrete",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -162,13 +162,53 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ messaging_product: \"whatsapp\", to: $json.whatsapp, type: \"text\", text: { body: \"⏰ *Lembrete*\\n\" + $json.texto } }) }}",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: \"whatsapp\", to: $json.whatsapp, type: \"text\", text: { body: $json.comando_alexa ? \"🏠 Pedi para a Alexa: *\" + $json.comando_alexa + \"*\" : \"⏰ *Lembrete*\\n\" + $json.texto } }) }}",
         "options": {}
       },
       "onError": "continueRegularOutput"
     },
     {
-      "id": "3aee34e2-6412-4b16-a1eb-209639f187ce",
+      "id": "33fa3022-12ca-418e-a7eb-3f2d6d29195e",
+      "name": "Comandos da casa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        360
+      ],
+      "parameters": {
+        "jsCode": "// Lembretes com comando_alexa: executa uma vez por lembrete (mesmo que tenha vários destinatários).\nconst vistos = new Set();\nreturn $input.all()\n  .filter((i) => i.json.comando_alexa && !vistos.has(i.json.lembrete_id) && vistos.add(i.json.lembrete_id))\n  .map((i) => ({ json: { alexa: i.json.comando_alexa } }));"
+      }
+    },
+    {
+      "id": "1b3dde46-be17-42e2-bb00-36a01c18f7aa",
+      "name": "Executar comando agendado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        360
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HA token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "__HA_URL__/api/services/alexa_devices/send_text_command",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ device_id: \"__ALEXA_DEVICE_ID__\", text_command: $json.alexa }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "beec6121-dfaa-4d6c-b6c2-c9e688ca1488",
       "name": "Marcar como enviado",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -194,7 +234,7 @@
       }
     },
     {
-      "id": "cc67f150-335a-420e-94b7-5bead411585b",
+      "id": "0bdf085e-2ed1-4635-8ec7-c202e92357e6",
       "name": "Avisar na Alexa?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -207,7 +247,7 @@
       }
     },
     {
-      "id": "12fc08bd-5a14-4db2-b3dc-033e11d20cb7",
+      "id": "ed004831-f8ca-4240-bca5-70efdaa8aea4",
       "name": "Falar na Alexa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -269,6 +309,11 @@
             "node": "Avisar na Alexa?",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Comandos da casa",
+            "type": "main",
+            "index": 0
           }
         ],
         []
@@ -319,6 +364,17 @@
         [
           {
             "node": "Falar na Alexa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comandos da casa": {
+      "main": [
+        [
+          {
+            "node": "Executar comando agendado",
             "type": "main",
             "index": 0
           }
