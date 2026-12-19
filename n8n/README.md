@@ -8,6 +8,7 @@ O n8n é a ponte entre o WhatsApp (Cloud API da Meta) e o Supabase. A inteligên
 | Fluxo | O que faz |
 |---|---|
 | `whatsapp-entrada.json` | Webhook da Meta → interpreta → `processar_comando` → responde no WhatsApp |
+| `telegram-entrada.json` | Mesmo cérebro pelo Telegram: o morador compartilha o próprio contato, `vincular_telegram` confere o número com o WhatsApp cadastrado e daí em diante `processar_telegram` delega para `processar_comando` |
 | `lembretes-disparo.json` | A cada minuto: lembretes vencidos → envia no WhatsApp → marca enviado (ou agenda o próximo, se recorrente). Lembretes da casa toda também são falados na Alexa, via Home Assistant, fora do horário de silêncio (22h–7h) |
 
 Os JSON são gerados por `montar.js`, que embute o interpretador no nó Code. No repositório eles vêm com marcadores (`__SUPABASE_URL__`, `__PHONE_ID__`, `__CAMINHO_WEBHOOK__`, `__VERIFY_TOKEN__`). Para gerar a sua versão:
@@ -25,6 +26,7 @@ node n8n/montar.js
 |---|---|---|
 | `Supabase casa` | `apikey` | chave secreta do projeto (`sb_secret_…`) |
 | `WhatsApp token` | `Authorization` | `Bearer <token do usuário de sistema>` |
+| `Telegram casa` | (credencial Telegram API) | token do @BotFather |
 | `HA token` | `Authorization` | `Bearer <token de longa duração do Home Assistant>` |
 
 ## Segurança

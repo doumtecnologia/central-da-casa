@@ -1,0 +1,403 @@
+{
+  "name": "Casa - Telegram entrada",
+  "nodes": [
+    {
+      "id": "99b1f9d4-33a3-4cb4-a8df-7b4fc632b4fc",
+      "name": "Mensagem no Telegram",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "4fb66acf-b0c6-43bd-bfe7-36cd79dd98b2",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram casa"
+        }
+      },
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "2c9929a4-9c80-4a7f-a5f7-f053a93bac5c",
+      "name": "Interpretar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Central da Casa — interpretador de mensagens do WhatsApp (pt-BR).\n// Função pura: recebe o texto e o \"agora\", devolve uma ação estruturada.\n// O mesmo código roda no nó Code do n8n (fluxo whatsapp-entrada) e nos testes (node n8n/interpretar.test.js).\n\nconst OFFSET_H = -3; // Brasília, sem horário de verão\n\n/** Minúsculas e sem acento, preservando o tamanho da string (os índices batem com o original). */\nfunction normal(s) {\n  return s\n    .split(\"\")\n    .map((c) => c.toLowerCase().normalize(\"NFD\")[0])\n    .join(\"\");\n}\n\nconst DIAS_SEMANA = [\"domingo\", \"segunda\", \"terca\", \"quarta\", \"quinta\", \"sexta\", \"sabado\"];\nconst NUMEROS = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, meia: 0.5 };\n\nfunction limpar(s) {\n  return s\n    .replace(/\\s+/g, \" \")\n    .replace(/^[\\s,:;.\\-–—]+|[\\s,:;.!?\\-–—]+$/g, \"\")\n    .trim();\n}\n\nfunction capitalizar(s) {\n  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;\n}\n\n/* ───────────── Datas ───────────── */\n\n/** Lê data/hora/recorrência de um texto. Devolve { quando, recorrencia, resto } ou { erro }. */\nfunction lerQuando(original, agora) {\n  let txt = original;\n  let n = normal(txt);\n  const tirar = (m) => {\n    // apaga o trecho casado no original e no normalizado, mantendo os índices alinhados\n    const ini = m.index;\n    const fim = m.index + m[0].length;\n    txt = txt.slice(0, ini) + \" \".repeat(fim - ini) + txt.slice(fim);\n    n = n.slice(0, ini) + \" \".repeat(fim - ini) + n.slice(fim);\n  };\n\n  // \"agora\" local como campos UTC (facilita a conta)\n  const local = new Date(agora.getTime() + OFFSET_H * 3600_000);\n  let ano = local.getUTCFullYear();\n  let mes = local.getUTCMonth();\n  let dia = local.getUTCDate();\n  let hora = null;\n  let minuto = 0;\n  let temData = false;\n  let recorrencia = null;\n  let m;\n\n  // Daqui a X minutos/horas/dias\n  if ((m = /\\b(?:em|daqui(?: a)?|dentro de)\\s+(\\d+|uma?|duas|dois|tres|quatro|cinco|meia)\\s*(minutos?|min|horas?|h|dias?)\\b/.exec(n))) {\n    const qtd = /\\d/.test(m[1]) ? Number(m[1]) : NUMEROS[m[1]];\n    const ms = m[2].startsWith(\"min\") ? 60_000 : m[2].startsWith(\"h\") ? 3_600_000 : 86_400_000;\n    tirar(m);\n    const alvo = new Date(agora.getTime() + qtd * ms);\n    return { quando: alvo.toISOString(), recorrencia: null, resto: txt };\n  }\n\n  // Recorrência\n  if ((m = /\\btodo (?:o )?dia (\\d{1,2})\\b/.exec(n))) {\n    recorrencia = \"mensal\";\n    dia = Number(m[1]);\n    temData = true;\n    if (dia < local.getUTCDate()) mes += 1;\n    tirar(m);\n  } else if ((m = /\\btod[ao]s? (?:[ao]s? )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)s?(?:[ -]feiras?)?\\b/.exec(n))) {\n    recorrencia = \"semanal\";\n    const alvo = DIAS_SEMANA.indexOf(m[1]);\n    dia += (alvo - local.getUTCDay() + 7) % 7;\n    temData = true;\n    tirar(m);\n  } else if ((m = /\\btodos? (?:os )?dias?\\b/.exec(n))) {\n    recorrencia = \"diaria\";\n    tirar(m);\n  } else if ((m = /\\btoda (?:a )?semana\\b/.exec(n))) {\n    recorrencia = \"semanal\";\n    tirar(m);\n  } else if ((m = /\\btodo (?:o )?mes\\b/.exec(n))) {\n    recorrencia = \"mensal\";\n    tirar(m);\n  }\n\n  // Dia\n  if (!temData) {\n    if ((m = /\\bdepois de amanha\\b/.exec(n))) {\n      dia += 2;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\bamanha\\b/.exec(n))) {\n      dia += 1;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\bhoje\\b/.exec(n))) {\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\b(?:(?:n[ao]|na proxima|no proximo|nessa|nesse|nesta|neste)\\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:[ -]feira)?\\b/.exec(n))) {\n      const alvo = DIAS_SEMANA.indexOf(m[1]);\n      dia += (alvo - local.getUTCDay() + 7) % 7 || 7;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\b(?:(?:n?o )?dia\\s+)?(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?\\b/.exec(n))) {\n      dia = Number(m[1]);\n      mes = Number(m[2]) - 1;\n      if (m[3]) ano = Number(m[3].length === 2 ? \"20\" + m[3] : m[3]);\n      else if (mes < local.getUTCMonth() || (mes === local.getUTCMonth() && dia < local.getUTCDate())) ano += 1;\n      temData = true;\n      tirar(m);\n    } else if ((m = /\\b(?:n?o )?dia\\s+(\\d{1,2})\\b/.exec(n))) {\n      dia = Number(m[1]);\n      if (dia < local.getUTCDate()) mes += 1;\n      temData = true;\n      tirar(m);\n    }\n  }\n\n  // Hora\n  if ((m = /\\b(?:(?:a|as|ao|para as|pras)\\s+)?meio[ -]dia\\b/.exec(n))) {\n    hora = 12;\n    tirar(m);\n  } else if ((m = /\\b(?:(?:a|as|ao|para as|pras|pra|por volta das)\\s+)?(\\d{1,2})\\s*(?:h|:|hs|horas?)\\s*(\\d{2})?\\b(?:\\s*(?:min)?)?(?:\\s+(?:da|de)\\s+(manha|tarde|noite|madrugada))?/.exec(n))) {\n    hora = Number(m[1]);\n    minuto = m[2] ? Number(m[2]) : 0;\n    if ((m[3] === \"tarde\" || m[3] === \"noite\") && hora < 12) hora += 12;\n    tirar(m);\n  } else if ((m = /\\b(?:a|as|pras)\\s+(\\d{1,2})\\b(?:\\s+(?:da|de)\\s+(manha|tarde|noite))?/.exec(n))) {\n    hora = Number(m[1]);\n    if ((m[2] === \"tarde\" || m[2] === \"noite\") && hora < 12) hora += 12;\n    tirar(m);\n  }\n  // Período sem hora exata\n  if ((m = /\\b(?:de|pela|a|na)\\s+(manha|tarde|noite)\\b/.exec(n))) {\n    if (hora === null) hora = { manha: 9, tarde: 15, noite: 20 }[m[1]];\n    tirar(m);\n  }\n\n  if (hora === null && !temData && !recorrencia) return { erro: \"sem_data\", resto: txt };\n  if (hora === null) hora = 9; // só o dia: avisa de manhã\n  if (hora > 23 || minuto > 59) return { erro: \"hora_invalida\", resto: txt };\n\n  let alvo = Date.UTC(ano, mes, dia, hora, minuto) - OFFSET_H * 3600_000;\n  if (alvo <= agora.getTime()) {\n    if (!temData) alvo += 86_400_000; // \"às 8h\" que já passou hoje = amanhã\n    else if (recorrencia === \"semanal\") alvo += 7 * 86_400_000;\n    else if (recorrencia === \"mensal\") {\n      const d = new Date(alvo);\n      alvo = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes());\n    } else return { erro: \"passado\", resto: txt };\n  }\n  return { quando: new Date(alvo).toISOString(), recorrencia, resto: txt };\n}\n\n/* ───────────── Listas ───────────── */\n\nfunction separarItens(s) {\n  return s\n    .split(/\\s*,\\s*|\\s+e\\s+/i)\n    .map((x) => limpar(x.replace(/^(?:o|a|os|as|um|uma|uns|umas|mais)\\s+/i, \"\")))\n    .filter(Boolean)\n    .map((x) => {\n      const q = /^(\\d+(?:[.,]\\d+)?\\s*(?:kg|g|l|ml|un|dz|cx|pct|pacotes?|latas?|caixas?)?)\\s+(?:de\\s+)?(.+)$/i.exec(x);\n      return q ? { texto: q[2], quantidade: q[1] } : { texto: x, quantidade: null };\n    });\n}\n\nfunction nomeLista(s) {\n  const x = limpar(\n    normal(s)\n      .replace(/^(?:a\\s+)?listas?\\s*/, \"\")\n      .replace(/^(?:d[oa]s?|de)\\s+/, \"\")\n      .replace(/\\?$/, \"\"),\n  );\n  if (!x) return null;\n  if (/^(super)?mercado|compras?$/.test(x)) return \"mercado\";\n  return x;\n}\n\n/* ───────────── Interpretação ───────────── */\n\nfunction interpretar(texto, agora = new Date()) {\n  const original = limpar(String(texto || \"\"));\n  const n = normal(original);\n  let m;\n\n  if (!original) return { tipo: \"vazio\" };\n\n  if (/^(oi|ola|ajuda|menu|help|comandos|\\?|bom dia|boa tarde|boa noite|e ai)\\b[\\s!?.]*$/.test(n)) return { tipo: \"ajuda\" };\n\n  if (/^(?:meus |nossos |os |ver )?(?:lembretes|agenda)\\??$/.test(n) || /\\bo que (?:tem|temos) (?:na agenda|de lembretes?)\\b/.test(n))\n    return { tipo: \"ver_lembretes\" };\n\n  if ((m = /^(?:cancela|cancelar|apaga|apagar|remove|remover|exclui|excluir)\\s+(?:o\\s+)?(?:ultimo\\s+)?lembrete(?:\\s+(?:de|do|da|sobre)\\s+(.+))?$/.exec(n)))\n    return { tipo: \"cancelar_lembrete\", busca: m[1] ? limpar(original.slice(n.indexOf(m[1]))) : null };\n\n  // Lembrete: \"me lembra amanhã às 8h de pagar a luz\", \"lembra a gente sexta de levar o lixo\"\n  if ((m = /\\b(?:me\\s+)?(?:lembr(?:a|e|ar|ete)(?:-me)?|avisa|avise)\\b/.exec(n))) {\n    let quem = \"eu\";\n    let resto = original;\n    const depois = n.slice(m.index + m[0].length);\n    const q = /^\\s+(?:a gente|nos dois|nos|todo mundo|todos|a casa|geral|o pessoal)\\b/.exec(depois);\n    const nome = /^\\s+(?:[ao]\\s+)([a-z]+)\\b/.exec(depois);\n    let fim = m.index + m[0].length;\n    if (/^me\\b/.test(n.slice(m.index)) || /-me$/.test(m[0])) quem = \"eu\";\n    else if (q) {\n      quem = \"todos\";\n      fim += q[0].length;\n    } else if (nome && ![\"gente\"].includes(nome[1])) {\n      quem = nome[1];\n      fim += nome[0].length;\n    }\n    resto = original.slice(0, m.index) + \" \" + original.slice(fim);\n    const lido = lerQuando(resto, agora);\n    const oque = capitalizar(\n      limpar(\n        (lido.resto || resto)\n          .replace(/^\\s*(?:lembrete|por favor)\\b\\s*:?/i, \"\")\n          .replace(/^\\s*(?:de|que|pra|para|do|da|:)\\s+/i, \"\")\n          .replace(/^\\s*(?:de|que|pra|para)\\s+/i, \"\"),\n      ),\n    );\n    if (lido.erro) return { tipo: \"lembrete_incompleto\", motivo: lido.erro, texto: oque };\n    if (!oque) return { tipo: \"lembrete_incompleto\", motivo: \"sem_texto\" };\n    return { tipo: \"lembrete\", texto: oque, quando: lido.quando, recorrencia: lido.recorrencia, para: quem };\n  }\n\n  // Riscar: \"comprei leite\", \"tira o pão da lista\"\n  if ((m = /^(?:ja\\s+)?(?:comprei|compramos|comprado|peguei|pegamos|tira|tirar|risca|riscar|remove|remover)\\s+(.+?)(?:\\s+d[ao]s?\\s+lista.*)?$/.exec(n))) {\n    const ini = n.indexOf(m[1]);\n    return { tipo: \"concluir\", itens: separarItens(original.slice(ini, ini + m[1].length)).map((i) => i.texto) };\n  }\n\n  // Adicionar: \"põe leite e pão na lista do mercado\", \"acabou o café\", \"falta pomada na farmácia\"\n  if ((m = /^(?:poe|por|coloca|colocar|coloque|adiciona|adicionar|adicione|add|inclui|incluir|anota|anotar|bota|botar|falta|faltou|faltando|acabou|acabaram|precisa de|precisamos de|comprar)\\s+(.+)$/.exec(n))) {\n    const ini = n.indexOf(m[1], m.index + 1);\n    let corpo = original.slice(ini);\n    let lista = null;\n    const nc = normal(corpo);\n    const sep = /\\s+(?:n[ao]s?|para a|pra)\\s+((?:lista\\s*)?(?:d[ao]s?\\s+)?[^,]+)$/.exec(nc);\n    if (sep) {\n      lista = nomeLista(sep[1]);\n      corpo = corpo.slice(0, sep.index);\n    }\n    const itens = separarItens(corpo);\n    if (itens.length) return { tipo: \"adicionar\", lista, itens };\n  }\n\n  // Ver lista: \"lista do mercado\", \"o que falta na farmácia?\", \"mercado?\"\n  if ((m = /^(?:ver\\s+)?(?:a\\s+)?listas?(?:\\s+(.+))?\\??$/.exec(n)) || (m = /\\bo que (?:tem|falta|temos)\\s+n[ao]s?\\s+(.+?)\\??$/.exec(n)))\n    return { tipo: \"ver_lista\", lista: m[1] ? nomeLista(m[1]) : null };\n  if ((m = /^(mercado|supermercado|farmacia|casa|compras)\\s*\\??$/.exec(n))) return { tipo: \"ver_lista\", lista: nomeLista(m[1]) };\n\n  return { tipo: \"desconhecido\" };\n}\n\nif (typeof module !== \"undefined\") module.exports = { interpretar, normal };\n\n// ── n8n: mensagem do Telegram → ação ──\nconst msg = $input.first().json.message;\nif (!msg || msg.chat?.type !== \"private\") return [];\nconst base = { chat_id: msg.chat.id, msg_id: String(msg.message_id) };\nif (msg.contact) {\n  // só aceita o contato da própria pessoa\n  if (msg.contact.user_id !== msg.from.id) return [{ json: { ...base, rota: \"resposta\", resposta: \"Compartilhe o *seu* número pelo botão, não o de outra pessoa.\" } }];\n  return [{ json: { ...base, rota: \"vincular\", telefone: msg.contact.phone_number } }];\n}\nconst texto = msg.text || \"\";\nconst acao = texto ? (/^\\/start\\b/.test(texto) ? { tipo: \"ajuda\" } : interpretar(texto, new Date())) : { tipo: \"nao_texto\" };\nreturn [{ json: { ...base, rota: \"comando\", texto, acao } }];\n"
+      }
+    },
+    {
+      "id": "ef9d6d85-ed91-46e6-8e90-87a4d30098e1",
+      "name": "Rota",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "048d4034-e186-4020-8e8b-c756a07b87dc",
+                    "leftValue": "={{ $json.rota }}",
+                    "rightValue": "vincular",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "vincular"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1a90b4d2-e3ab-4a22-ab45-172bf0ff9d50",
+                    "leftValue": "={{ $json.rota }}",
+                    "rightValue": "comando",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "comando"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3c437714-cc8c-47a4-9f60-eaa50d218de8",
+                    "leftValue": "={{ $json.rota }}",
+                    "rightValue": "resposta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "resposta"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "564a03ce-9d6b-4246-b0d8-9c09f804b551",
+      "name": "Ligar Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/vincular_telegram",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_telefone: $json.telefone }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "740ea57a-329c-4891-be94-1b2da6bf4bcf",
+      "name": "Gravar no Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/processar_telegram",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_msg_id: $json.msg_id, p_texto: $json.texto, p_acao: $json.acao }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a76a1b2d-23ac-4187-aa2d-6dbe13eee792",
+      "name": "Formatar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const html = (s) => String(s ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\\*([^*\\n]+)\\*/g, \"<b>$1</b>\");\nif (!$json.resposta) return null; // mensagem repetida: não responde\nreturn { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta), pedir_contato: !!$json.pedir_contato } };"
+      }
+    },
+    {
+      "id": "443fb602-13d9-4c4a-a18b-27e7b6dc105d",
+      "name": "Pedir contato?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "41d1d5f9-7305-481b-a410-8d9ccb582250",
+              "leftValue": "={{ $json.pedir_contato }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "dbc44136-9783-4637-be02-5ae661c077a4",
+      "name": "Responder com botão",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -80
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram casa"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📱 Compartilhar meu número",
+                    "additionalFields": {
+                      "request_contact": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "resize_keyboard": true,
+          "one_time_keyboard": true
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      }
+    },
+    {
+      "id": "25b2c9f3-89c3-405e-88f7-c3206cc4e6cc",
+      "name": "Responder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        80
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram casa"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Mensagem no Telegram": {
+      "main": [
+        [
+          {
+            "node": "Interpretar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar": {
+      "main": [
+        [
+          {
+            "node": "Rota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rota": {
+      "main": [
+        [
+          {
+            "node": "Ligar Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gravar no Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ligar Telegram": {
+      "main": [
+        [
+          {
+            "node": "Formatar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar no Supabase": {
+      "main": [
+        [
+          {
+            "node": "Formatar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar": {
+      "main": [
+        [
+          {
+            "node": "Pedir contato?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir contato?": {
+      "main": [
+        [
+          {
+            "node": "Responder com botão",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  }
+}

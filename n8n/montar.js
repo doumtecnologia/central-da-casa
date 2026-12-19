@@ -20,6 +20,32 @@ const id = () => crypto.randomUUID();
 const credSupabase = { httpHeaderAuth: { id: "", name: "Supabase casa" } };
 const credWhatsApp = { httpHeaderAuth: { id: "", name: "WhatsApp token" } };
 const credHA = { httpHeaderAuth: { id: "", name: "HA token" } };
+const credTelegram = { telegramApi: { id: "", name: "Telegram casa" } };
+
+/** Converte o *negrito* do WhatsApp para HTML do Telegram, escapando o resto. */
+const PARA_HTML = `const html = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\*([^*\\n]+)\\*/g, "<b>$1</b>");`;
+
+const enviarTelegram = (name, pos, chat, texto, extra = {}, teclado = false) => ({
+  id: id(),
+  name,
+  type: "n8n-nodes-base.telegram",
+  typeVersion: 1.2,
+  position: pos,
+  credentials: credTelegram,
+  parameters: {
+    chatId: chat,
+    text: texto,
+    ...(teclado
+      ? {
+          replyMarkup: "replyKeyboard",
+          replyKeyboard: { rows: [{ row: { buttons: [{ text: "📱 Compartilhar meu número", additionalFields: { request_contact: true } }] } }] },
+          replyKeyboardOptions: { resize_keyboard: true, one_time_keyboard: true },
+        }
+      : {}),
+    additionalFields: { appendAttribution: false, parse_mode: "HTML" },
+  },
+  ...extra,
+});
 
 const rpc = (nome, corpo, pos, extra = {}) => ({
   id: id(),
@@ -149,11 +175,13 @@ const disparo = {
     },
     rpc("lembretes_para_enviar", "{}", [220, 0], { name: "Lembretes vencidos" }),
     naoVazio("lembrete_id", "Tem lembrete?", [440, 0]),
-    enviarWhatsApp("$json.whatsapp", '"⏰ *Lembrete*\\n" + $json.texto', [660, -20], "Enviar lembrete", { onError: "continueRegularOutput" }),
+    naoVazio("telegram_id", "Tem Telegram?", [660, -20]),
+    enviarTelegram("Lembrete no Telegram", [880, -100], "={{ $json.telegram_id }}", "={{ '⏰ <b>Lembrete</b>\\n' + $json.texto.replace(/&/g,'&amp;').replace(/</g,'&lt;') }}", { onError: "continueRegularOutput" }),
+    enviarWhatsApp("$json.whatsapp", '"⏰ *Lembrete*\\n" + $json.texto', [880, 60], "Enviar lembrete", { onError: "continueRegularOutput" }),
     rpc(
       "finalizar_lembrete",
       "={{ JSON.stringify({ p_id: $('Tem lembrete?').item.json.lembrete_id, p_ok: !$json.error }) }}",
-      [880, -20],
+      [1100, -20],
       { name: "Marcar como enviado" },
     ),
     {
@@ -189,18 +217,104 @@ return $input.all()
     "Tem lembrete?": {
       main: [
         [
-          { node: "Enviar lembrete", type: "main", index: 0 },
+          { node: "Tem Telegram?", type: "main", index: 0 },
           { node: "Avisar na Alexa?", type: "main", index: 0 },
         ],
         [],
       ],
     },
+    "Tem Telegram?": {
+      main: [[{ node: "Lembrete no Telegram", type: "main", index: 0 }], [{ node: "Enviar lembrete", type: "main", index: 0 }]],
+    },
+    "Lembrete no Telegram": { main: [[{ node: "Marcar como enviado", type: "main", index: 0 }]] },
     "Enviar lembrete": { main: [[{ node: "Marcar como enviado", type: "main", index: 0 }]] },
     "Avisar na Alexa?": { main: [[{ node: "Falar na Alexa", type: "main", index: 0 }]] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
 
+/* ── Fluxo 3: Telegram (mesmo cérebro, outro canal) ── */
+const codigoTelegram = `${interpretador}
+// ── n8n: mensagem do Telegram → ação ──
+const msg = $input.first().json.message;
+if (!msg || msg.chat?.type !== "private") return [];
+const base = { chat_id: msg.chat.id, msg_id: String(msg.message_id) };
+if (msg.contact) {
+  // só aceita o contato da própria pessoa
+  if (msg.contact.user_id !== msg.from.id) return [{ json: { ...base, rota: "resposta", resposta: "Compartilhe o *seu* número pelo botão, não o de outra pessoa." } }];
+  return [{ json: { ...base, rota: "vincular", telefone: msg.contact.phone_number } }];
+}
+const texto = msg.text || "";
+const acao = texto ? (/^\\/start\\b/.test(texto) ? { tipo: "ajuda" } : interpretar(texto, new Date())) : { tipo: "nao_texto" };
+return [{ json: { ...base, rota: "comando", texto, acao } }];
+`;
+
+const telegram = {
+  name: "Casa - Telegram entrada",
+  nodes: [
+    {
+      id: id(), name: "Mensagem no Telegram", type: "n8n-nodes-base.telegramTrigger", typeVersion: 1.2, position: [0, 0], webhookId: id(),
+      credentials: credTelegram, parameters: { updates: ["message"], additionalFields: {} },
+    },
+    { id: id(), name: "Interpretar", type: "n8n-nodes-base.code", typeVersion: 2, position: [220, 0], parameters: { jsCode: codigoTelegram } },
+    {
+      id: id(), name: "Rota", type: "n8n-nodes-base.switch", typeVersion: 3.2, position: [440, 0],
+      parameters: {
+        rules: {
+          values: ["vincular", "comando", "resposta"].map((r) => ({
+            conditions: {
+              options: { caseSensitive: true, leftValue: "", typeValidation: "strict", version: 2 },
+              conditions: [{ id: id(), leftValue: "={{ $json.rota }}", rightValue: r, operator: { type: "string", operation: "equals" } }],
+              combinator: "and",
+            },
+            renameOutput: true,
+            outputKey: r,
+          })),
+        },
+        options: {},
+      },
+    },
+    rpc("vincular_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_telefone: $json.telefone }) }}", [660, -120], { name: "Ligar Telegram" }),
+    rpc(
+      "processar_telegram",
+      "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_msg_id: $json.msg_id, p_texto: $json.texto, p_acao: $json.acao }) }}",
+      [660, 0],
+      { name: "Gravar no Supabase" },
+    ),
+    {
+      id: id(), name: "Formatar", type: "n8n-nodes-base.code", typeVersion: 2, position: [880, 0],
+      parameters: {
+        mode: "runOnceForEachItem",
+        jsCode: `${PARA_HTML}
+if (!$json.resposta) return null; // mensagem repetida: não responde
+return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta), pedir_contato: !!$json.pedir_contato } };`,
+      },
+    },
+    naoVazio("pedir_contato", "Pedir contato?", [1100, 0]),
+    enviarTelegram("Responder com botão", [1320, -80], "={{ $json.chat_id }}", "={{ $json.texto }}", {}, true),
+    enviarTelegram("Responder", [1320, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
+  ],
+  connections: {
+    "Mensagem no Telegram": { main: [[{ node: "Interpretar", type: "main", index: 0 }]] },
+    Interpretar: { main: [[{ node: "Rota", type: "main", index: 0 }]] },
+    Rota: {
+      main: [
+        [{ node: "Ligar Telegram", type: "main", index: 0 }],
+        [{ node: "Gravar no Supabase", type: "main", index: 0 }],
+        [{ node: "Formatar", type: "main", index: 0 }],
+      ],
+    },
+    "Ligar Telegram": { main: [[{ node: "Formatar", type: "main", index: 0 }]] },
+    "Gravar no Supabase": { main: [[{ node: "Formatar", type: "main", index: 0 }]] },
+    Formatar: { main: [[{ node: "Pedir contato?", type: "main", index: 0 }]] },
+    "Pedir contato?": {
+      main: [[{ node: "Responder com botão", type: "main", index: 0 }], [{ node: "Responder", type: "main", index: 0 }]],
+    },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
+};
+
+fs.writeFileSync(path.join(SAIDA, "telegram-entrada.json"), JSON.stringify(telegram, null, 2));
 fs.writeFileSync(path.join(SAIDA, "whatsapp-entrada.json"), JSON.stringify(entrada, null, 2));
 fs.writeFileSync(path.join(SAIDA, "lembretes-disparo.json"), JSON.stringify(disparo, null, 2));
 console.log("fluxos gerados em", SAIDA);
