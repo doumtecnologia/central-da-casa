@@ -13,8 +13,14 @@ export function formatarQuando(iso: string) {
 export function partesData(iso: string, agora = new Date()) {
   const d = new Date(iso);
   const amanha = new Date(agora.getTime() + 86_400_000);
+  // Até 6 dias: "Seg"; mais longe que isso o dia da semana fica ambíguo, então vai com a data: "Seg, 28/12".
+  const longe = d.getTime() - agora.getTime() > 6 * 86_400_000;
   const relativo =
-    diaChave(d) === diaChave(agora) ? "Hoje" : diaChave(d) === diaChave(amanha) ? "Amanhã" : fmt({ weekday: "short" }).format(d).replace(".", "");
+    diaChave(d) === diaChave(agora)
+      ? "Hoje"
+      : diaChave(d) === diaChave(amanha)
+        ? "Amanhã"
+        : fmt({ weekday: "short" }).format(d).replace(".", "") + (longe ? ", " + fmt({ day: "2-digit", month: "2-digit" }).format(d) : "");
   return {
     dia: fmt({ day: "2-digit" }).format(d),
     mes: fmt({ month: "short" }).format(d).replace(".", ""),

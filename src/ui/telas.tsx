@@ -155,17 +155,22 @@ export function TelaInicio({ base, lembretes, listas }: { base: string; lembrete
         )}
       </Secao>
 
-      <div className="flex items-start gap-4 rounded-[28px] border border-emerald-500/25 bg-emerald-500/8 p-5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#25d366] text-white">
+      <a
+        href="https://t.me/centralcasa_melo_bot"
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-start gap-4 rounded-[28px] border border-sky-500/25 bg-sky-500/8 p-5 transition hover:border-sky-500/50"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#229ed9] text-white">
           <MessageCircle className="size-5" strokeWidth={2.4} />
         </span>
         <div className="text-sm">
-          <p className="font-bold">Fale com a casa pelo WhatsApp</p>
+          <p className="font-bold">Fale com a casa pelo Telegram</p>
           <p className="mt-1 leading-relaxed text-suave">
-            “põe leite na lista do mercado” ou “me lembra amanhã às 8h de pagar a luz”. Tudo aparece aqui.
+            Escreva do seu jeito: “põe leite na lista”, “semana que vem preciso renovar a CNH”, “o que é DDA?”. Tudo aparece aqui.
           </p>
         </div>
-      </div>
+      </a>
     </div>
   );
 }
