@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Scripts do n8n rodam em Node puro (CommonJS), fora do Next
+    "n8n/**",
   ]),
 ]);
 
