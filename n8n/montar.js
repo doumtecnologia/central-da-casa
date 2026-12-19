@@ -525,7 +525,8 @@ return [{ json: { ...a, pedido_ia: montarPedidoArquivoIA(buf.toString("base64"),
 const { pedido_ia, ...resto } = $('Montar pedido do arquivo').item.json;
 const acao = lerRespostaIA($json, new Date());
 const falhou = { tipo: "responder", texto: 'Não consegui ler esse arquivo 😕 Se for uma conta, me mande assim: "conta de luz 230 vence dia 25".' };
-return { json: { ...resto, acao: acao.tipo === "desconhecido" ? falhou : acao, via_ia: true } };`,
+const origem = resto.mime === "application/pdf" ? "pdf" : "foto";
+return { json: { ...resto, acao: acao.tipo === "desconhecido" ? falhou : acao.tipo === "conta" ? { ...acao, origem } : acao, via_ia: true } };`,
       },
     },
   ],

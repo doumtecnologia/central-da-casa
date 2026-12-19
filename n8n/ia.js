@@ -13,9 +13,9 @@ const FERRAMENTA = {
     properties: {
       tipo: {
         type: "string",
-        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "ver_contas", "responder"],
+        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "comprovante", "ver_contas", "responder"],
         description:
-          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa que pagou. ver_contas: o que falta pagar. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
+          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa por texto que pagou. comprovante: arquivo de comprovante de pagamento (PIX, boleto pago, recibo). ver_contas: o que falta pagar. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
       },
       lista: { type: "string", description: "Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser." },
       itens: {
@@ -35,6 +35,7 @@ const FERRAMENTA = {
       valor: { type: "number", description: "Em conta: valor em reais, se a pessoa disse." },
       vencimento: { type: "string", description: "Em conta: data de vencimento AAAA-MM-DD, no futuro ou hoje." },
       recorrente: { type: "boolean", description: "Em conta: true se vence todo mês." },
+      data: { type: "string", description: "Em comprovante: data do pagamento AAAA-MM-DD." },
       codigo: { type: "string", description: "Em conta: linha digitável do boleto (só os números) ou o Pix copia e cola, exatamente como aparecem no documento." },
       comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo e sem a hora. Ex.: liga o ar da sala, desliga a tv. Se a pessoa pedir para depois, preencha quando (e recorrencia, se repetir)." },
     },
@@ -91,7 +92,7 @@ function montarPedidoArquivoIA(base64, mime, agora = new Date(), legenda = "") {
   const ehPdf = mime === "application/pdf";
   const tipoImagem = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime) ? mime : "image/jpeg";
   pedido.max_tokens = 800;
-  pedido.system += "\nA pessoa mandou um arquivo. Se for uma conta, boleto ou fatura, use tipo conta: descrição curta (Conta de luz, Conta de água, Mensalidade da escola…), valor total a pagar, vencimento e o código para pagar (linha digitável ou Pix). Se a conta for de consumo da casa (luz, água, internet, escola), marque recorrente. Se não for uma conta, use tipo responder e diga em uma frase o que é o arquivo.";
+  pedido.system += "\nA pessoa mandou um arquivo. Se for uma conta, boleto ou fatura ainda a pagar, use tipo conta: descrição curta (Conta de luz, Conta de água, Mensalidade da escola…), valor total a pagar, vencimento e o código para pagar (linha digitável ou Pix). Se a conta for de consumo da casa (luz, água, internet, escola), marque recorrente. Se for um COMPROVANTE de pagamento já feito (Pix enviado, boleto pago, recibo, autenticação bancária), use tipo comprovante com o valor pago, a data do pagamento e em busca o tipo da conta (luz, água, escola…) se der para saber pelo favorecido. Nunca use conta para um comprovante. Se não for nenhum dos dois, use tipo responder e diga em uma frase o que é o arquivo.";
   pedido.messages = [
     {
       role: "user",
@@ -162,6 +163,12 @@ function lerRespostaIA(resposta, agora = new Date()) {
     }
     case "pagar_conta":
       return { tipo: "pagar_conta", busca: e.busca ? limpo(e.busca, 60) : null };
+    case "comprovante": {
+      const valor = typeof e.valor === "number" && e.valor > 0 && e.valor < 1_000_000 ? Math.round(e.valor * 100) / 100 : null;
+      const data = /^\d{4}-\d{2}-\d{2}$/.test(String(e.data || "")) ? String(e.data) : null;
+      if (!valor) return { tipo: "responder", texto: "Recebi o comprovante, mas não consegui ler o valor 😕 Me diga qual conta foi paga: *paguei a luz*." };
+      return { tipo: "comprovante", valor, data, busca: e.busca ? limpo(e.busca, 60) : null };
+    }
     case "ver_contas":
       return { tipo: "ver_contas" };
     case "responder": {

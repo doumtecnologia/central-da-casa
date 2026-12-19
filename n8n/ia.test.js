@@ -74,3 +74,8 @@ test("conta lida de arquivo", () => {
   assert.equal(a.codigo, "836600000023305000820100012026121901000000000000");
   assert.equal(lerRespostaIA(resp({ tipo: "conta", descricao: "x", vencimento: "2026-12-28", codigo: "123" }), AGORA).codigo, undefined);
 });
+
+test("comprovante pela IA", () => {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "comprovante", valor: 722.66, data: "2026-11-24", busca: "luz" }), AGORA), { tipo: "comprovante", valor: 722.66, data: "2026-11-24", busca: "luz" });
+  assert.equal(lerRespostaIA(resp({ tipo: "comprovante" }), AGORA).tipo, "responder");
+});
