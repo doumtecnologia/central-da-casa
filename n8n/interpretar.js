@@ -189,6 +189,12 @@ function interpretar(texto, agora = new Date()) {
 
   if (/^(oi|ola|ajuda|menu|help|comandos|\?|bom dia|boa tarde|boa noite|e ai)\b[\s!?.]*$/.test(n)) return { tipo: "ajuda" };
 
+  // Casa conectada: "liga o ar", "desliga a TV da sala", "abaixa o volume". Vai para a Alexa como texto.
+  if (
+    /^(?:alexa,?\s+)?(?:liga|ligar|desliga|desligar|acende|acender|apaga|apagar|aumenta|aumentar|abaixa|abaixar|diminui|diminuir|muda|mudar|coloca|colocar|poe|pausa|pausar|para de tocar)\s+(?:o |a |os |as )?(?:ar\b|ar[- ]condicionado|tv\b|televisao|luz|luzes|lampada|abajur|ventilador|som\b|volume|tomada|cafeteira|canal|temperatura)/.test(n)
+  )
+    return { tipo: "casa", comando: limpar(original.replace(/^alexa,?\s+/i, "")).toLowerCase().replace(/\bar[- ]condicionado\b/g, "ar") };
+
   if (/^(?:meus |nossos |os |ver )?(?:lembretes|agenda)\??$/.test(n) || /\bo que (?:tem|temos) (?:na agenda|de lembretes?)\b/.test(n))
     return { tipo: "ver_lembretes" };
 

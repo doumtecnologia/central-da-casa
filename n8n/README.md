@@ -4,6 +4,7 @@ O n8n é a ponte entre o WhatsApp (Cloud API da Meta) e o Supabase. A inteligên
 
 - **`interpretar.js`**: entende frases em português ("põe leite na lista", "me lembra amanhã às 8h de pagar a luz") e devolve uma ação estruturada. É uma função pura, testada com `node --test n8n/interpretar.test.js`.
 - **`resumo-manha.json`**: todo dia às 7h, um resumo por morador (lembretes de hoje e o que falta nas listas), via `resumo_manha()` (migração 0006).
+- **Casa conectada**: ações do tipo `casa` voltam do banco com `alexa` (o apelido já trocado pelo nome do aparelho na Alexa, tabela `aparelhos`) e o n8n chama `alexa_devices.send_text_command` no Home Assistant, como se alguém tivesse falado com o Echo. Só moradores conseguem: a validação acontece antes, em `processar_comando`.
 - **`ia.js`**: segunda camada, com o Claude (API da Anthropic). Só entra quando o interpretador não entende; responde por *tool use* com a mesma ação estruturada, validada por `lerRespostaIA` (`node --test n8n/ia.test.js`).
 - **`supabase/migrations/0002_whatsapp.sql`**: `processar_comando()` grava a ação e monta a resposta; `lembretes_para_enviar()` e `finalizar_lembrete()` cuidam do disparo e da recorrência.
 

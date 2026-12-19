@@ -45,3 +45,8 @@ test("responder e respostas estranhas", () => {
   assert.deepEqual(lerRespostaIA(resp({ tipo: "transferir_dinheiro" }), AGORA), { tipo: "desconhecido" });
   assert.deepEqual(lerRespostaIA(null, AGORA), { tipo: "desconhecido" });
 });
+
+test("casa pela IA", () => {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "casa", comando: "Liga o ar da sala" }), AGORA), { tipo: "casa", comando: "liga o ar da sala" });
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "casa" }), AGORA), { tipo: "desconhecido" });
+});

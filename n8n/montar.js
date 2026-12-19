@@ -12,6 +12,7 @@ const CAMINHO = v("CAMINHO_WEBHOOK"); // parte secreta da URL do webhook
 const VERIFY = v("VERIFY_TOKEN");
 const HA_URL = v("HA_URL"); // ex.: http://192.168.100.6
 const ALEXA = v("ALEXA_NOTIFY"); // ex.: notify.sala_de_estar_echo_dot_anunciar
+const ALEXA_APARELHO = v("ALEXA_DEVICE_ID"); // device_id do Echo no Home Assistant (para comandos de casa conectada)
 const SAIDA = process.env.SAIDA || __dirname;
 
 const interpretador = fs.readFileSync(path.join(__dirname, "interpretar.js"), "utf8");
@@ -23,6 +24,30 @@ const credWhatsApp = { httpHeaderAuth: { id: "", name: "WhatsApp token" } };
 const credHA = { httpHeaderAuth: { id: "", name: "HA token" } };
 const credTelegram = { telegramApi: { id: "", name: "Telegram casa" } };
 const credAnthropic = { httpHeaderAuth: { id: "", name: "Anthropic casa" } };
+
+/** Casa conectada: se o banco devolveu `alexa`, o Echo executa o comando como se tivesse ouvido. */
+function ramoAlexa(x, y) {
+  return {
+    nodes: [
+      naoVazio("alexa", "Comando para a Alexa?", [x, y]),
+      {
+        id: id(), name: "Executar na Alexa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [x + 220, y - 20],
+        credentials: credHA, onError: "continueRegularOutput",
+        parameters: {
+          method: "POST",
+          url: `${HA_URL}/api/services/alexa_devices/send_text_command`,
+          authentication: "genericCredentialType",
+          genericAuthType: "httpHeaderAuth",
+          sendBody: true,
+          specifyBody: "json",
+          jsonBody: `={{ JSON.stringify({ device_id: "${ALEXA_APARELHO}", text_command: $json.alexa }) }}`,
+          options: {},
+        },
+      },
+    ],
+    connections: { "Comando para a Alexa?": { main: [[{ node: "Executar na Alexa", type: "main", index: 0 }], []] } },
+  };
+}
 
 /** Ramo do Claude: só para o que o interpretador não entendeu. Volta para `destino`. */
 function ramoIA(x, y, destino) {
@@ -175,6 +200,7 @@ return saida; // status de entrega (lido, entregue) não geram itens e o fluxo p
 `;
 
 const iaWhats = ramoIA(330, 220, "Gravar no Supabase");
+const alexaWhats = ramoAlexa(1500, 440);
 const entrada = {
   name: "Casa - WhatsApp entrada",
   nodes: [
@@ -208,15 +234,17 @@ return [{ json: { resposta: ok ? String(q["hub.challenge"]) : "token inválido" 
     naoVazio("resposta", "Tem resposta?", [1500, 220]),
     enviarWhatsApp("$json.para", "$json.resposta", [1720, 200], "Responder no WhatsApp"),
     ...iaWhats.nodes,
+    ...alexaWhats.nodes,
   ],
   connections: {
     "Verificação da Meta (GET)": { main: [[{ node: "Conferir token", type: "main", index: 0 }]] },
     "Conferir token": { main: [[{ node: "Devolver desafio", type: "main", index: 0 }]] },
     "Mensagem recebida (POST)": { main: [[{ node: "Interpretar", type: "main", index: 0 }]] },
     Interpretar: { main: [[{ node: "Precisa de IA?", type: "main", index: 0 }]] },
-    "Gravar no Supabase": { main: [[{ node: "Tem resposta?", type: "main", index: 0 }]] },
+    "Gravar no Supabase": { main: [[{ node: "Tem resposta?", type: "main", index: 0 }, { node: "Comando para a Alexa?", type: "main", index: 0 }]] },
     "Tem resposta?": { main: [[{ node: "Responder no WhatsApp", type: "main", index: 0 }], []] },
     ...iaWhats.connections,
+    ...alexaWhats.connections,
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
@@ -327,6 +355,7 @@ return [{ json: { ...base, rota: "comando", texto, acao } }];
 `;
 
 const iaTelegram = ramoIA(660, 0, "Gravar no Supabase");
+const alexaTelegram = ramoAlexa(1720, 260);
 const telegram = {
   name: "Casa - Telegram entrada",
   nodes: [
@@ -372,6 +401,7 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
     enviarTelegram("Responder com botão", [2160, -80], "={{ $json.chat_id }}", "={{ $json.texto }}", {}, true),
     enviarTelegram("Responder", [2160, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
     ...iaTelegram.nodes,
+    ...alexaTelegram.nodes,
   ],
   connections: {
     "Mensagem no Telegram": { main: [[{ node: "Interpretar", type: "main", index: 0 }]] },
@@ -384,12 +414,13 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
       ],
     },
     "Ligar Telegram": { main: [[{ node: "Formatar", type: "main", index: 0 }]] },
-    "Gravar no Supabase": { main: [[{ node: "Formatar", type: "main", index: 0 }]] },
+    "Gravar no Supabase": { main: [[{ node: "Formatar", type: "main", index: 0 }, { node: "Comando para a Alexa?", type: "main", index: 0 }]] },
     Formatar: { main: [[{ node: "Pedir contato?", type: "main", index: 0 }]] },
     "Pedir contato?": {
       main: [[{ node: "Responder com botão", type: "main", index: 0 }], [{ node: "Responder", type: "main", index: 0 }]],
     },
     ...iaTelegram.connections,
+    ...alexaTelegram.connections,
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };

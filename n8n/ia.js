@@ -13,9 +13,9 @@ const FERRAMENTA = {
     properties: {
       tipo: {
         type: "string",
-        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "responder"],
+        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "responder"],
         description:
-          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
+          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
       },
       lista: { type: "string", description: "Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser." },
       itens: {
@@ -31,6 +31,7 @@ const FERRAMENTA = {
       recorrencia: { type: "string", enum: ["diaria", "semanal", "mensal"] },
       para: { type: "string", description: "eu (quem mandou), todos (a casa) ou o primeiro nome de um morador." },
       busca: { type: "string", description: "Em cancelar_lembrete: palavra do lembrete a cancelar." },
+      comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo. Ex.: liga o ar da sala, desliga a tv." },
     },
     required: ["tipo"],
   },
@@ -105,6 +106,10 @@ function lerRespostaIA(resposta, agora = new Date()) {
       const recorrencia = ["diaria", "semanal", "mensal"].includes(e.recorrencia) ? e.recorrencia : null;
       const para = limpo(e.para || "eu", 30).toLowerCase() || "eu";
       return { tipo: "lembrete", texto: texto.charAt(0).toUpperCase() + texto.slice(1), quando: quando.toISOString(), recorrencia, para };
+    }
+    case "casa": {
+      const comando = limpo(e.comando, 120).toLowerCase();
+      return comando ? { tipo: "casa", comando } : { tipo: "desconhecido" };
     }
     case "responder": {
       const texto = limpo(e.texto, 1000);

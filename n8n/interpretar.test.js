@@ -105,3 +105,12 @@ test("agenda e cancelar", () => {
 test("não entendido", () => {
   assert.equal(i("qual a capital da França").tipo, "desconhecido");
 });
+
+test("casa conectada vai para a Alexa", () => {
+  assert.deepEqual(interpretar("Liga o ar da sala", AGORA), { tipo: "casa", comando: "liga o ar da sala" });
+  assert.deepEqual(interpretar("alexa, desliga a TV", AGORA), { tipo: "casa", comando: "desliga a tv" });
+  assert.equal(interpretar("abaixa o volume da tv", AGORA).tipo, "casa");
+  assert.equal(interpretar("liga o ar-condicionado da sala", AGORA).comando, "liga o ar da sala");
+  assert.equal(interpretar("poe leite na lista", AGORA).tipo, "adicionar");
+  assert.equal(interpretar("apaga o último lembrete", AGORA).tipo, "cancelar_lembrete");
+});
