@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.14.0] — 2026-12-19
+
+### Alterado
+- **Tema lúdico do País das Maravilhas** ([decisão 0010](docs/decisoes/0010-tema-ludico.md)): céu da tarde ao fundo, cartas brancas, rosa de copas, ouro do relógio, verde do jardim; no escuro, o céu da noite.
+- **O Coelho ilustrado**: personagem próprio, desenhado do zero, com colete, gravata e relógio de bolso, em três poses que acompanham a casa: correndo quando há conta atrasada, olhando o relógio quando algo vence logo, tomando chá quando está tudo em dia. Aparece no topo de Hoje, no login e quando não há nada urgente.
+- Títulos em Emilys Candy e texto em Nunito; cantos arredondados, botões em pílula, naipes de baralho como enfeite.
+
 ## [0.13.0] — 2026-12-19
 
 ### Adicionado

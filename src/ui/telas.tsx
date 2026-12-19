@@ -17,6 +17,7 @@ import {
 import { FUSO, partesData, ROTULO_RECORRENCIA, saudacao } from "@/lib/datas";
 import { BarrasMensais, PorCategoria } from "@/ui/graficos";
 import { fraseDoCoelho, MarcaCoelho, RelogioDoMes } from "@/ui/coelho";
+import { Coelho, Naipes } from "@/ui/ilustracoes";
 import { Lateral, Nav } from "@/ui/nav";
 import {
   BotoesAparelho,
@@ -265,11 +266,20 @@ export function TelaInicio({
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12">
-      <p
-        className={`font-[family-name:var(--font-conto)] text-[22px] leading-snug md:col-span-6 lg:text-[26px] xl:col-span-12 ${frase.tom}`}
-      >
-        {frase.texto}
-      </p>
+      <section className="relative overflow-hidden rounded-3xl border border-borda bg-cartao md:col-span-6 xl:col-span-12">
+        <Naipes className="pointer-events-none absolute right-4 top-3 hidden w-48 opacity-80 sm:block" />
+        <div className="flex items-center gap-4 px-5 py-4 sm:gap-6 sm:px-8">
+          <Coelho pose={frase.pose} className="w-24 shrink-0 sm:w-32" />
+          <div className="min-w-0">
+            <p
+              className={`font-[family-name:var(--font-conto)] text-[26px] leading-tight sm:text-[34px] ${frase.tom}`}
+            >
+              {frase.texto}
+            </p>
+            <p className="mt-1 text-[15px] text-suave">{frase.detalhe}</p>
+          </div>
+        </div>
+      </section>
 
       {/* relógio + mostradores */}
       <Painel
@@ -332,7 +342,12 @@ export function TelaInicio({
               ))}
             </Linhas>
           ) : (
-            <Vazio>Nenhuma conta vencendo nos próximos 3 dias.</Vazio>
+            <div className="flex flex-col items-center py-4 text-center">
+              <Coelho pose="cha" className="w-28" />
+              <p className="mt-2 text-[14px] text-suave">
+                Nenhuma conta vencendo nos próximos 3 dias.
+              </p>
+            </div>
           )}
         </Painel>
       </div>

@@ -1,52 +1,53 @@
 @import "tailwindcss";
-@import "@fontsource-variable/schibsted-grotesk";
-
-@import "@fontsource/im-fell-english/400.css";
-@import "@fontsource/im-fell-english/400-italic.css";
+@import "@fontsource-variable/nunito";
+@import "@fontsource/emilys-candy";
 
 /*
-  Tema do Coelho Branco (Alice no País das Maravilhas, Lewis Carroll, 1865).
-  Papel de carta de baralho, tinta ameixa, ouro do relógio de bolso,
-  vermelho de copas para o que está atrasado, verde do jardim para o que foi pago.
-  No escuro: a toca do coelho.
+  Coelho, a central da casa — tema lúdico do País das Maravilhas (Lewis Carroll, 1865, domínio público).
+  Céu da tarde ao fundo, cartas brancas, tinta azul-noite.
+  Copas (rosa) = ação e atraso, ouro do relógio = vence logo, jardim = pago, céu = informação.
+  No escuro: o céu da noite na toca do coelho.
 */
 :root {
-  --fundo: #f7f6f2;
+  --fundo: #eaf3ff;
   --cartao: #ffffff;
-  --cartao-2: #f1eef3;
-  --borda: #e4dfe8;
-  --tinta: #22162b;
-  --suave: #6b5f73;
-  --acento: #3b2350;
-  --acento-forte: #2a1839;
-  --acento-claro: #efe8f5;
-  --ouro: #a8741a;
-  --ok: #2e6b4a;
-  --alerta: #b42335;
-  --atencao: #a8741a;
+  --cartao-2: #f2f6ff;
+  --borda: #d8e3f6;
+  --tinta: #1b2140;
+  --suave: #5c6590;
+  --acento: #e8436a;
+  --acento-forte: #c92e55;
+  --acento-claro: #ffe5ec;
+  --ouro: #e3a21a;
+  --ceu: #4c8df6;
+  --ok: #23a06a;
+  --alerta: #e8436a;
+  --atencao: #d98a0b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #141019;
-    --cartao: #1c1724;
-    --cartao-2: #241e2e;
-    --borda: #332b3f;
-    --tinta: #eee8f3;
-    --suave: #a196ad;
-    --acento: #c9b0e4;
-    --acento-forte: #dcc8f0;
-    --acento-claro: #2c2238;
-    --ouro: #e0b45a;
-    --ok: #6fbf8e;
-    --alerta: #ee6b7a;
-    --atencao: #e0b45a;
+    --fundo: #10153a;
+    --cartao: #1a2150;
+    --cartao-2: #222a5e;
+    --borda: #2d3672;
+    --tinta: #f2f4ff;
+    --suave: #a9b1dc;
+    --acento: #ff6b8f;
+    --acento-forte: #ff8fab;
+    --acento-claro: #3a2552;
+    --ouro: #ffc54d;
+    --ceu: #7fb0ff;
+    --ok: #4fd195;
+    --alerta: #ff6b8f;
+    --atencao: #ffc54d;
   }
 }
 
 @theme inline {
-  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
-  --font-conto: "IM Fell English", Georgia, serif;
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+  --font-conto: "Emilys Candy", "Nunito Variable", cursive;
+  --color-ceu: var(--ceu);
   --color-ouro: var(--ouro);
   --color-fundo: var(--fundo);
   --color-cartao: var(--cartao);

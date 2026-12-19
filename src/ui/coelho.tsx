@@ -244,27 +244,38 @@ export function fraseDoCoelho(contas: Conta[]) {
     return {
       texto:
         atrasadas === 1
-          ? "Ai, ai! Uma conta já passou da hora."
-          : `Ai, ai! ${atrasadas} contas já passaram da hora.`,
+          ? "Ai, ai! Uma conta já passou da hora!"
+          : `Ai, ai! ${atrasadas} contas já passaram da hora!`,
+      detalhe: "Paga e me manda o comprovante no Telegram, que eu dou baixa.",
       tom: "text-alerta",
+      pose: "correndo" as const,
     };
   if (hoje)
     return {
       texto:
         hoje === 1
-          ? "Depressa: uma conta vence hoje."
-          : `Depressa: ${hoje} contas vencem hoje.`,
-      tom: "text-ouro",
+          ? "Depressa! Uma conta vence hoje."
+          : `Depressa! ${hoje} contas vencem hoje.`,
+      detalhe: "Ainda dá tempo, o relógio está do nosso lado.",
+      tom: "text-atencao",
+      pose: "relogio" as const,
     };
   if (logo)
     return {
       texto:
         logo === 1
-          ? "Uma conta vence nos próximos dias. O Coelho está de olho."
-          : `${logo} contas vencem nos próximos dias. O Coelho está de olho.`,
-      tom: "text-ouro",
+          ? "Uma conta vence nos próximos dias."
+          : `${logo} contas vencem nos próximos dias.`,
+      detalhe: "Estou de olho no relógio por vocês.",
+      tom: "text-atencao",
+      pose: "relogio" as const,
     };
-  return { texto: "Tudo em dia. Dá tempo de um chá.", tom: "text-ok" };
+  return {
+    texto: "Tudo em dia. Dá tempo de um chá!",
+    detalhe: "Nenhuma conta apertando. Aproveitem.",
+    tom: "text-ok",
+    pose: "cha" as const,
+  };
 }
 
 /** Data AAAA-MM-DD de hoje, para quem só importa este módulo. */

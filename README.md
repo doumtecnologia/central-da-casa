@@ -2,7 +2,7 @@
 
 **Uma central doméstica para organizar a casa a dois: listas, lembretes, contas e aparelhos, por mensagem (Telegram e WhatsApp), por um painel web e pela Alexa, com o Claude entendendo o jeito brasileiro de falar.** Tudo em infraestrutura própria, sem um app de terceiros guardando a rotina da família.
 
-[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; [comparativo](docs/comparativo.md) &nbsp;·&nbsp; versão 0.13.0 ([changelog](CHANGELOG.md))
+[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; [comparativo](docs/comparativo.md) &nbsp;·&nbsp; versão 0.14.0 ([changelog](CHANGELOG.md))
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/cockpit-escuro.png">

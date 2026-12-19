@@ -1,6 +1,6 @@
 {
   "name": "central-da-casa",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -9,8 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
-    "@fontsource/im-fell-english": "^5.3.1",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/emilys-candy": "^5.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "lucide-react": "^1.94.0",
