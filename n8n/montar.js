@@ -408,6 +408,17 @@ if (msg.contact) {
   if (msg.contact.user_id !== msg.from.id) return [{ json: { ...base, rota: "resposta", resposta: "Compartilhe o *seu* número pelo botão, não o de outra pessoa." } }];
   return [{ json: { ...base, rota: "vincular", telefone: msg.contact.phone_number } }];
 }
+// PDF ou foto: vai para o Claude ler (conta, boleto, fatura)
+const doc = msg.document;
+const foto = Array.isArray(msg.photo) && msg.photo.length ? msg.photo[msg.photo.length - 1] : null;
+if (doc || foto) {
+  const mime = doc ? doc.mime_type || "" : "image/jpeg";
+  const tamanho = (doc || foto).file_size || 0;
+  if (!(mime === "application/pdf" || mime.startsWith("image/")))
+    return [{ json: { ...base, rota: "resposta", resposta: "Por enquanto eu leio *PDF* e *foto* de conta 📎" } }];
+  if (tamanho > 10 * 1024 * 1024) return [{ json: { ...base, rota: "resposta", resposta: "Esse arquivo é grande demais (até 10 MB) 📎" } }];
+  return [{ json: { ...base, rota: "arquivo", file_id: (doc || foto).file_id, mime, legenda: msg.caption || "", texto: "📎 " + (doc ? doc.file_name || "arquivo" : "foto"), acao: { tipo: "nao_texto" } } }];
+}
 const texto = msg.text || "";
 const acao = texto ? (/^\\/start\\b/.test(texto) ? { tipo: "ajuda" } : interpretar(texto, new Date())) : { tipo: "nao_texto" };
 return [{ json: { ...base, rota: "comando", texto, acao } }];
@@ -427,7 +438,7 @@ const telegram = {
       id: id(), name: "Rota", type: "n8n-nodes-base.switch", typeVersion: 3.2, position: [440, 0],
       parameters: {
         rules: {
-          values: ["vincular", "comando", "resposta"].map((r) => ({
+          values: ["vincular", "comando", "resposta", "arquivo"].map((r) => ({
             conditions: {
               options: { caseSensitive: true, leftValue: "", typeValidation: "strict", version: 2 },
               conditions: [{ id: id(), leftValue: "={{ $json.rota }}", rightValue: r, operator: { type: "string", operation: "equals" } }],
@@ -453,7 +464,10 @@ const telegram = {
         mode: "runOnceForEachItem",
         jsCode: `${PARA_HTML}
 if (!$json.resposta) return null; // mensagem repetida: não responde
-return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta), pedir_contato: $json.pedir_contato ? "sim" : "" } };`,
+let codigo = null;
+try { codigo = $('Ler conta').item.json.acao.codigo || null; } catch (e) {} // só existe quando veio de um arquivo
+const extra = codigo ? "\\n\\n🔢 Código para pagar (toque para copiar):\\n<code>" + codigo + "</code>" : "";
+return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta) + extra, pedir_contato: $json.pedir_contato ? "sim" : "" } };`,
       },
     },
     naoVazio("pedir_contato", "Pedir contato?", [1940, 0]),
@@ -461,6 +475,59 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
     enviarTelegram("Responder", [2160, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
     ...iaTelegram.nodes,
     ...alexaTelegram.nodes,
+    rpc("eh_morador_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id }) }}", [660, -360], { name: "É da casa?" }),
+    {
+      id: id(), name: "Morador?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [880, -360],
+      parameters: {
+        conditions: {
+          options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
+          conditions: [{ id: id(), leftValue: "={{ $json.morador }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          combinator: "and",
+        },
+        options: {},
+      },
+    },
+    {
+      id: id(), name: "Baixar arquivo", type: "n8n-nodes-base.telegram", typeVersion: 1.2, position: [1100, -440],
+      credentials: credTelegram,
+      parameters: { resource: "file", operation: "get", fileId: "={{ $('Interpretar').item.json.file_id }}", download: true, additionalFields: {} },
+    },
+    {
+      id: id(), name: "Montar pedido do arquivo", type: "n8n-nodes-base.code", typeVersion: 2, position: [1320, -440],
+      parameters: {
+        jsCode: `${camadaIA}
+const a = $('Interpretar').first().json;
+const buf = await this.helpers.getBinaryDataBuffer(0, "data");
+return [{ json: { ...a, pedido_ia: montarPedidoArquivoIA(buf.toString("base64"), a.mime, new Date(), a.legenda) }, pairedItem: { item: 0 } }];`,
+      },
+    },
+    {
+      id: id(), name: "Claude lê o arquivo", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1540, -440],
+      credentials: credAnthropic, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: "https://api.anthropic.com/v1/messages",
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendHeaders: true,
+        headerParameters: { parameters: [{ name: "anthropic-version", value: "2023-06-01" }] },
+        sendBody: true,
+        specifyBody: "json",
+        jsonBody: "={{ JSON.stringify($json.pedido_ia) }}",
+        options: { timeout: 60000 },
+      },
+    },
+    {
+      id: id(), name: "Ler conta", type: "n8n-nodes-base.code", typeVersion: 2, position: [1760, -440],
+      parameters: {
+        mode: "runOnceForEachItem",
+        jsCode: `${camadaIA}
+const { pedido_ia, ...resto } = $('Montar pedido do arquivo').item.json;
+const acao = lerRespostaIA($json, new Date());
+const falhou = { tipo: "responder", texto: 'Não consegui ler esse arquivo 😕 Se for uma conta, me mande assim: "conta de luz 230 vence dia 25".' };
+return { json: { ...resto, acao: acao.tipo === "desconhecido" ? falhou : acao, via_ia: true } };`,
+      },
+    },
   ],
   connections: {
     "Mensagem no Telegram": { main: [[{ node: "Interpretar", type: "main", index: 0 }]] },
@@ -470,8 +537,15 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
         [{ node: "Ligar Telegram", type: "main", index: 0 }],
         [{ node: "Precisa de IA?", type: "main", index: 0 }],
         [{ node: "Formatar", type: "main", index: 0 }],
+        [{ node: "É da casa?", type: "main", index: 0 }],
       ],
     },
+    "É da casa?": { main: [[{ node: "Morador?", type: "main", index: 0 }]] },
+    "Morador?": { main: [[{ node: "Baixar arquivo", type: "main", index: 0 }], [{ node: "Gravar no Supabase", type: "main", index: 0 }]] },
+    "Baixar arquivo": { main: [[{ node: "Montar pedido do arquivo", type: "main", index: 0 }]] },
+    "Montar pedido do arquivo": { main: [[{ node: "Claude lê o arquivo", type: "main", index: 0 }]] },
+    "Claude lê o arquivo": { main: [[{ node: "Ler conta", type: "main", index: 0 }]] },
+    "Ler conta": { main: [[{ node: "Gravar no Supabase", type: "main", index: 0 }]] },
     "Ligar Telegram": { main: [[{ node: "Formatar", type: "main", index: 0 }]] },
     "Gravar no Supabase": { main: [[{ node: "Formatar", type: "main", index: 0 }, { node: "Comando para a Alexa?", type: "main", index: 0 }]] },
     Formatar: { main: [[{ node: "Pedir contato?", type: "main", index: 0 }]] },

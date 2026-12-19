@@ -35,6 +35,7 @@ const FERRAMENTA = {
       valor: { type: "number", description: "Em conta: valor em reais, se a pessoa disse." },
       vencimento: { type: "string", description: "Em conta: data de vencimento AAAA-MM-DD, no futuro ou hoje." },
       recorrente: { type: "boolean", description: "Em conta: true se vence todo mês." },
+      codigo: { type: "string", description: "Em conta: linha digitável do boleto (só os números) ou o Pix copia e cola, exatamente como aparecem no documento." },
       comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo e sem a hora. Ex.: liga o ar da sala, desliga a tv. Se a pessoa pedir para depois, preencha quando (e recorrencia, se repetir)." },
     },
     required: ["tipo"],
@@ -74,6 +75,35 @@ function montarPedidoIA(texto, agora = new Date(), contexto = {}) {
     tool_choice: { type: "tool", name: FERRAMENTA.name },
     messages: [{ role: "user", content: String(texto || "").slice(0, 2000) }],
   };
+}
+
+/** Linha digitável (47 ou 48 dígitos) ou Pix copia e cola (começa com 000201). O resto é descartado. */
+function lerCodigo(bruto) {
+  const t = String(bruto || "").trim();
+  if (/^000201/.test(t) && t.length <= 512) return t;
+  const digitos = t.replace(/\D/g, "");
+  return digitos.length === 47 || digitos.length === 48 ? digitos : null;
+}
+
+/** Corpo da chamada para ler uma conta em PDF ou foto (base64). */
+function montarPedidoArquivoIA(base64, mime, agora = new Date(), legenda = "") {
+  const pedido = montarPedidoIA(legenda || "(arquivo enviado sem texto)", agora);
+  const ehPdf = mime === "application/pdf";
+  const tipoImagem = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mime) ? mime : "image/jpeg";
+  pedido.max_tokens = 800;
+  pedido.system += "\nA pessoa mandou um arquivo. Se for uma conta, boleto ou fatura, use tipo conta: descrição curta (Conta de luz, Conta de água, Mensalidade da escola…), valor total a pagar, vencimento e o código para pagar (linha digitável ou Pix). Se a conta for de consumo da casa (luz, água, internet, escola), marque recorrente. Se não for uma conta, use tipo responder e diga em uma frase o que é o arquivo.";
+  pedido.messages = [
+    {
+      role: "user",
+      content: [
+        ehPdf
+          ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: base64 } }
+          : { type: "image", source: { type: "base64", media_type: tipoImagem, data: base64 } },
+        { type: "text", text: legenda ? "Mensagem junto do arquivo: " + String(legenda).slice(0, 500) : "Leia este arquivo." },
+      ],
+    },
+  ];
+  return pedido;
 }
 
 /** Valida a resposta da API e devolve uma ação no formato de interpretar.js. */
@@ -126,7 +156,9 @@ function lerRespostaIA(resposta, agora = new Date()) {
       const venc = /^\d{4}-\d{2}-\d{2}$/.test(String(e.vencimento || "")) ? String(e.vencimento) : null;
       if (!descricao || !venc || isNaN(new Date(venc + "T12:00:00Z").getTime())) return { tipo: "desconhecido" };
       const valor = typeof e.valor === "number" && e.valor > 0 && e.valor < 1_000_000 ? Math.round(e.valor * 100) / 100 : null;
-      return { tipo: "conta", descricao: descricao.charAt(0).toUpperCase() + descricao.slice(1), valor, vencimento: venc, recorrente: e.recorrente === true };
+      const conta = { tipo: "conta", descricao: descricao.charAt(0).toUpperCase() + descricao.slice(1), valor, vencimento: venc, recorrente: e.recorrente === true };
+      const codigo = lerCodigo(e.codigo);
+      return codigo ? { ...conta, codigo } : conta;
     }
     case "pagar_conta":
       return { tipo: "pagar_conta", busca: e.busca ? limpo(e.busca, 60) : null };
@@ -141,4 +173,4 @@ function lerRespostaIA(resposta, agora = new Date()) {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { montarPedidoIA, lerRespostaIA, FERRAMENTA, MODELO_IA };
+if (typeof module !== "undefined") module.exports = { montarPedidoIA, montarPedidoArquivoIA, lerRespostaIA, lerCodigo, FERRAMENTA, MODELO_IA };

@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.11.0] — 2026-12-19
+
+### Adicionado
+- Conta por PDF ou foto: mande o boleto ou a fatura no bot e o Claude lê descrição, valor, vencimento e código para pagar. A conta entra em Contas e o código volta na resposta, pronto para copiar (migração `0010`).
+- Só moradores têm arquivos lidos: `eh_morador_telegram` é conferido antes de chamar a IA.
+
+### Alterado
+- Comandos do painel chegam à Alexa em até 3 s.
+
 ## [0.10.0] — 2026-12-19
 
 ### Adicionado

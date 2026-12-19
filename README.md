@@ -2,7 +2,7 @@
 
 **Uma central doméstica para organizar a casa a dois: listas, lembretes, contas e aparelhos, por mensagem (Telegram e WhatsApp), por um painel web e pela Alexa, com o Claude entendendo o jeito brasileiro de falar.** Tudo em infraestrutura própria, sem um app de terceiros guardando a rotina da família.
 
-[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; [comparativo](docs/comparativo.md) &nbsp;·&nbsp; versão 0.10.0 ([changelog](CHANGELOG.md))
+[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; [comparativo](docs/comparativo.md) &nbsp;·&nbsp; versão 0.11.0 ([changelog](CHANGELOG.md))
 
 ![Telas do painel: entrada, início, listas e lembretes](docs/img/vitrine.png)
 
@@ -84,7 +84,7 @@ src/
   lib/               Supabase, datas em America/Sao_Paulo
 supabase/migrations/ esquema, RLS e funções (0001 base, 0002 WhatsApp, 0003 Alexa, 0004 Telegram,
                      0005 IA, 0006 resumo da manhã, 0007 casa conectada, 0008 comandos agendados,
-                     0009 contas e comandos do painel)
+                     0009 contas e comandos do painel, 0010 arquivos)
 n8n/                 interpretador e camada de IA (com testes), gerador dos fluxos e os fluxos exportados
 docs/                arquitetura, produto, telas e decisões (docs/decisoes)
 ```
@@ -127,7 +127,8 @@ node --test n8n/interpretar.test.js
 - [ ] Número definitivo da casa na Cloud API e modelo de mensagem para lembretes fora da janela de 24 h
 - [x] Contas a pagar: anotar por mensagem ou painel, "paguei a luz", mensais que se renovam, aviso no resumo da manhã
 - [x] Painel da casa e tela Casa com botões para os aparelhos
-- [ ] Contas lidas sozinhas: conta de luz do e-mail, conta de água por foto
+- [x] Conta lida de PDF ou foto enviada no bot (Claude com visão)
+- [ ] Contas lidas sozinhas do e-mail e do DDA
 - [ ] Recados da escola e boletos do DDA (via notificações do celular no Home Assistant)
 - [ ] Conta conjunta via Open Finance, somente leitura, para dar baixa nas contas pagas
 - [ ] Presença: "saiu do mercado e faltou o leite"

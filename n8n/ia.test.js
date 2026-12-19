@@ -1,7 +1,7 @@
 // Testes da camada de IA (sem chamar a API): node --test n8n/ia.test.js
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { montarPedidoIA, lerRespostaIA } = require("./ia.js");
+const { montarPedidoIA, montarPedidoArquivoIA, lerRespostaIA } = require("./ia.js");
 
 const AGORA = new Date("2026-12-19T16:00:00Z"); // sábado, 13:00 em Brasília
 const resp = (input) => ({ content: [{ type: "tool_use", name: "registrar_acao", input }] });
@@ -63,4 +63,14 @@ test("contas pela IA", () => {
   });
   assert.deepEqual(lerRespostaIA(resp({ tipo: "conta", descricao: "x", vencimento: "30/12" }), AGORA), { tipo: "desconhecido" });
   assert.deepEqual(lerRespostaIA(resp({ tipo: "pagar_conta", busca: "gás" }), AGORA), { tipo: "pagar_conta", busca: "gás" });
+});
+
+test("conta lida de arquivo", () => {
+  const p = montarPedidoArquivoIA("JVBERi0=", "application/pdf", AGORA);
+  assert.equal(p.messages[0].content[0].type, "document");
+  assert.equal(montarPedidoArquivoIA("abc", "image/png", AGORA).messages[0].content[0].source.media_type, "image/png");
+  const linha = "83660000002 3 30500082010 0 01202612190 1 00000000000 0";
+  const a = lerRespostaIA(resp({ tipo: "conta", descricao: "Conta de luz", valor: 230.5, vencimento: "2026-12-28", recorrente: true, codigo: linha }), AGORA);
+  assert.equal(a.codigo, "836600000023305000820100012026121901000000000000");
+  assert.equal(lerRespostaIA(resp({ tipo: "conta", descricao: "x", vencimento: "2026-12-28", codigo: "123" }), AGORA).codigo, undefined);
 });
