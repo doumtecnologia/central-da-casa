@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { nada } from "./acoes";
-import { aparelhosDemo, contasDemo, lembretesDemo, listasDemo } from "./dados";
+import { aparelhosDemo, atividadeDemo, historicoDemo, lembretesDemo, listasDemo } from "./dados";
 import { TelaInicio } from "@/ui/telas";
 
 export default async function DemoInicio() {
@@ -10,8 +10,9 @@ export default async function DemoInicio() {
       base="/demo"
       lembretes={lembretesDemo()}
       listas={listasDemo}
-      contas={contasDemo().filter((c) => c.status === "aberta")}
+      historico={historicoDemo()}
       aparelhos={aparelhosDemo}
+      atividade={atividadeDemo()}
       acoes={{ pagarConta: nada, comandar: nada }}
     />
   );

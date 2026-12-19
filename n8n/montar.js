@@ -24,6 +24,7 @@ const credWhatsApp = { httpHeaderAuth: { id: "", name: "WhatsApp token" } };
 const credHA = { httpHeaderAuth: { id: "", name: "HA token" } };
 const credTelegram = { telegramApi: { id: "", name: "Telegram casa" } };
 const credAnthropic = { httpHeaderAuth: { id: "", name: "Anthropic casa" } };
+const credGroq = { httpHeaderAuth: { id: "", name: "Groq casa" } }; // Authorization: Bearer <chave do Groq>
 
 /** Casa conectada: se o banco devolveu `alexa`, o Echo executa o comando como se tivesse ouvido. */
 function ramoAlexa(x, y) {
@@ -408,6 +409,12 @@ if (msg.contact) {
   if (msg.contact.user_id !== msg.from.id) return [{ json: { ...base, rota: "resposta", resposta: "Compartilhe o *seu* número pelo botão, não o de outra pessoa." } }];
   return [{ json: { ...base, rota: "vincular", telefone: msg.contact.phone_number } }];
 }
+// Áudio: transcrito pelo Groq (Whisper) e depois tratado como texto
+const audio = msg.voice || msg.audio;
+if (audio) {
+  if ((audio.duration || 0) > 180) return [{ json: { ...base, rota: "resposta", resposta: "Áudio longo demais (até 3 minutos) 🎙️" } }];
+  return [{ json: { ...base, rota: "audio", file_id: audio.file_id, texto: "🎙️ áudio", acao: { tipo: "nao_texto" } } }];
+}
 // PDF ou foto: vai para o Claude ler (conta, boleto, fatura)
 const doc = msg.document;
 const foto = Array.isArray(msg.photo) && msg.photo.length ? msg.photo[msg.photo.length - 1] : null;
@@ -438,7 +445,7 @@ const telegram = {
       id: id(), name: "Rota", type: "n8n-nodes-base.switch", typeVersion: 3.2, position: [440, 0],
       parameters: {
         rules: {
-          values: ["vincular", "comando", "resposta", "arquivo"].map((r) => ({
+          values: ["vincular", "comando", "resposta", "arquivo", "audio"].map((r) => ({
             conditions: {
               options: { caseSensitive: true, leftValue: "", typeValidation: "strict", version: 2 },
               conditions: [{ id: id(), leftValue: "={{ $json.rota }}", rightValue: r, operator: { type: "string", operation: "equals" } }],
@@ -466,8 +473,11 @@ const telegram = {
 if (!$json.resposta) return null; // mensagem repetida: não responde
 let codigo = null;
 try { codigo = $('Ler conta').item.json.acao.codigo || null; } catch (e) {} // só existe quando veio de um arquivo
+let ouvido = null;
+try { ouvido = $('Texto do áudio').item.json.texto || null; } catch (e) {} // só existe quando veio de um áudio
 const extra = codigo ? "\\n\\n🔢 Código para pagar (toque para copiar):\\n<code>" + codigo + "</code>" : "";
-return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta) + extra, pedir_contato: $json.pedir_contato ? "sim" : "" } };`,
+const antes = ouvido ? "🎙️ <i>" + ouvido.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</i>\\n\\n" : "";
+return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: antes + html($json.resposta) + extra, pedir_contato: $json.pedir_contato ? "sim" : "" } };`,
       },
     },
     naoVazio("pedir_contato", "Pedir contato?", [1940, 0]),
@@ -475,6 +485,64 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
     enviarTelegram("Responder", [2160, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
     ...iaTelegram.nodes,
     ...alexaTelegram.nodes,
+    rpc("eh_morador_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id }) }}", [660, -620], { name: "É da casa? (áudio)" }),
+    {
+      id: id(), name: "Morador do áudio?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [880, -620],
+      parameters: {
+        conditions: {
+          options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
+          conditions: [{ id: id(), leftValue: "={{ $json.morador }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          combinator: "and",
+        },
+        options: {},
+      },
+    },
+    {
+      id: id(), name: "Baixar áudio", type: "n8n-nodes-base.telegram", typeVersion: 1.2, position: [1100, -700],
+      credentials: credTelegram,
+      parameters: { resource: "file", operation: "get", fileId: "={{ $('Interpretar').item.json.file_id }}", download: true, additionalFields: {} },
+    },
+    {
+      id: id(), name: "Preparar áudio", type: "n8n-nodes-base.code", typeVersion: 2, position: [1320, -700],
+      parameters: {
+        mode: "runOnceForEachItem",
+        jsCode: `// O Telegram manda voz como .oga; o Whisper aceita o mesmo áudio com extensão .ogg.
+const bin = { ...$input.item.binary.data, fileName: "audio.ogg", mimeType: "audio/ogg", fileExtension: "ogg" };
+return { json: {}, binary: { data: bin } };`,
+      },
+    },
+    {
+      id: id(), name: "Transcrever (Groq)", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1540, -700],
+      credentials: credGroq, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: "https://api.groq.com/openai/v1/audio/transcriptions",
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendBody: true,
+        contentType: "multipart-form-data",
+        bodyParameters: {
+          parameters: [
+            { parameterType: "formBinaryData", name: "file", inputDataFieldName: "data" },
+            { name: "model", value: "whisper-large-v3-turbo" },
+            { name: "language", value: "pt" },
+            { name: "response_format", value: "json" },
+          ],
+        },
+        options: { timeout: 60000 },
+      },
+    },
+    {
+      id: id(), name: "Texto do áudio", type: "n8n-nodes-base.code", typeVersion: 2, position: [1760, -700],
+      parameters: {
+        mode: "runOnceForEachItem",
+        jsCode: `${interpretador}
+const base = $('Interpretar').item.json;
+const texto = String($json.text || "").trim();
+if (!texto) return { json: { ...base, texto: "🎙️ áudio", acao: { tipo: "responder", texto: "Não consegui ouvir esse áudio 😕 Pode mandar de novo ou escrever?" } } };
+return { json: { ...base, rota: "comando", texto, acao: interpretar(texto, new Date()) } };`,
+      },
+    },
     rpc("eh_morador_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id }) }}", [660, -360], { name: "É da casa?" }),
     {
       id: id(), name: "Morador?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [880, -360],
@@ -539,8 +607,15 @@ return { json: { ...resto, acao: acao.tipo === "desconhecido" ? falhou : acao.ti
         [{ node: "Precisa de IA?", type: "main", index: 0 }],
         [{ node: "Formatar", type: "main", index: 0 }],
         [{ node: "É da casa?", type: "main", index: 0 }],
+        [{ node: "É da casa? (áudio)", type: "main", index: 0 }],
       ],
     },
+    "É da casa? (áudio)": { main: [[{ node: "Morador do áudio?", type: "main", index: 0 }]] },
+    "Morador do áudio?": { main: [[{ node: "Baixar áudio", type: "main", index: 0 }], [{ node: "Gravar no Supabase", type: "main", index: 0 }]] },
+    "Baixar áudio": { main: [[{ node: "Preparar áudio", type: "main", index: 0 }]] },
+    "Preparar áudio": { main: [[{ node: "Transcrever (Groq)", type: "main", index: 0 }]] },
+    "Transcrever (Groq)": { main: [[{ node: "Texto do áudio", type: "main", index: 0 }]] },
+    "Texto do áudio": { main: [[{ node: "Precisa de IA?", type: "main", index: 0 }]] },
     "É da casa?": { main: [[{ node: "Morador?", type: "main", index: 0 }]] },
     "Morador?": { main: [[{ node: "Baixar arquivo", type: "main", index: 0 }], [{ node: "Gravar no Supabase", type: "main", index: 0 }]] },
     "Baixar arquivo": { main: [[{ node: "Montar pedido do arquivo", type: "main", index: 0 }]] },

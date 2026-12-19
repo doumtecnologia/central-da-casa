@@ -44,3 +44,8 @@ export const ROTULO_RECORRENCIA: Record<string, string> = {
   semanal: "toda semana",
   mensal: "todo mês",
 };
+
+/** Data (AAAA-MM-DD) de `n` dias atrás, para filtrar histórico. */
+export function diasAtras(n: number) {
+  return new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+}

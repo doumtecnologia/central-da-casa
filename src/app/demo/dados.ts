@@ -56,7 +56,7 @@ export const contasDemo = () => [
   { id: "c3", descricao: "Conta de água", categoria: "agua", valor: 98.5, vencimento: diaISO(3), recorrente: true, codigo: null, status: "aberta", paga_em: null },
   { id: "c4", descricao: "Internet", categoria: "internet", valor: 119.9, vencimento: diaISO(9), recorrente: true, codigo: null, status: "aberta", paga_em: null },
   { id: "c7", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(24), recorrente: true, codigo: null, status: "aberta", paga_em: null, prevista: true },
-  { id: "c5", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(-6), recorrente: true, codigo: null, status: "paga", paga_em: new Date(Date.now() - 6 * 86_400_000).toISOString(), comprovante_em: diaISO(-6) },
+  { id: "c5", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(-7), recorrente: true, codigo: null, status: "paga", paga_em: new Date(Date.now() - 6 * 86_400_000).toISOString(), comprovante_em: diaISO(-6) },
   { id: "c6", descricao: "Fatura do cartão", categoria: "cartao", valor: 1312.77, vencimento: diaISO(-4), recorrente: false, codigo: null, status: "paga", paga_em: new Date(Date.now() - 4 * 86_400_000).toISOString() },
 ];
 
@@ -69,3 +69,34 @@ export const comandosDemo = () => [
   { id: "k1", comando: "desliga o ar", status: "enviado", criado_em: new Date(Date.now() - 40 * 60_000).toISOString() },
   { id: "k2", comando: "liga o ar", status: "enviado", criado_em: new Date(Date.now() - 140 * 60_000).toISOString() },
 ];
+
+/** Histórico fictício: contas pagas nos últimos meses, para os gráficos da demonstração. */
+export const historicoDemo = () => {
+  const base = contasDemo();
+  const pagas: typeof base = [];
+  const mensais = [
+    { d: "Conta de luz", c: "luz", v: [212.3, 198.7, 240.1, 263.4, 227.9], dia: 19 },
+    { d: "Conta de água", c: "agua", v: [91.2, 88.4, 102.7, 95.3, 99.1], dia: 22 },
+    { d: "Mensalidade da escola", c: "escola", v: [1850, 1850, 1850, 1850, 1850], dia: 18 },
+    { d: "Internet", c: "internet", v: [119.9, 119.9, 119.9, 119.9, 119.9], dia: 28 },
+    { d: "Plano de saúde", c: "saude", v: [598, 598, 642, 642, 642], dia: 12 },
+  ];
+  const agora = new Date(Date.now() - 3 * 3_600_000);
+  for (const m of mensais)
+    m.v.forEach((valor, i) => {
+      const dt = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth() - (5 - i), m.dia));
+      const venc = dt.toISOString().slice(0, 10);
+      pagas.push({ id: `h-${m.c}-${i}`, descricao: m.d, categoria: m.c, valor, vencimento: venc, recorrente: true, codigo: null, status: "paga", paga_em: dt.toISOString(), comprovante_em: venc });
+    });
+  return [...pagas, ...base];
+};
+
+export const atividadeDemo = () => {
+  const t = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+  return [
+    { id: "m1", texto: "conta de água 98,50 vence dia 22", direcao: "entrada", criado_em: t(95), nome: "Leo" },
+    { id: "m2", texto: "Anotei: Conta de água · R$ 98,50\nvence ter 22/12", direcao: "saida", criado_em: t(95) },
+    { id: "m3", texto: "liga o ar às 22h", direcao: "entrada", criado_em: t(40), nome: "Ana" },
+    { id: "m4", texto: "Combinado! Às 22:00 eu peço para a Alexa: liga o ar", direcao: "saida", criado_em: t(40) },
+  ];
+};

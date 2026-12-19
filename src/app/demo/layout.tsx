@@ -12,7 +12,7 @@ export default function DemoLayout({ children }: LayoutProps<"/demo">) {
       base="/demo"
       sair={nada}
       aviso={
-        <p className="-mx-5 mb-5 flex items-center gap-2 border-b border-borda bg-acento-claro px-5 py-2 text-[13px] text-acento">
+        <p className="flex items-center gap-2 border-b border-borda bg-acento-claro px-4 py-2 text-[13px] text-acento sm:px-6 lg:px-8">
           <Eye className="size-4" /> Demonstração com dados fictícios. Nada aqui é salvo.
         </p>
       }

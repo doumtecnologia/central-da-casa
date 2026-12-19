@@ -88,3 +88,39 @@ export function Avatar({ nome, tamanho = "size-9" }: { nome: string; tamanho?: s
     </span>
   );
 }
+
+/** Instrumento do cockpit: caixa com barra de título, valor/ação à direita e conteúdo. */
+export function Painel({
+  titulo,
+  meta,
+  children,
+  className = "",
+  semPadding = false,
+}: {
+  titulo: string;
+  meta?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+  semPadding?: boolean;
+}) {
+  return (
+    <section className={`flex min-w-0 flex-col rounded-lg border border-borda bg-cartao ${className}`}>
+      <header className="flex items-center justify-between gap-3 border-b border-borda px-4 py-2.5">
+        <h2 className="truncate text-[14px] font-bold">{titulo}</h2>
+        {meta && <div className="shrink-0 text-[13px] text-suave">{meta}</div>}
+      </header>
+      <div className={`flex-1 ${semPadding ? "" : "px-4 py-3"}`}>{children}</div>
+    </section>
+  );
+}
+
+/** Mostrador numérico do topo do cockpit. */
+export function Mostrador({ rotulo, valor, detalhe, tom = "" }: { rotulo: string; valor: string; detalhe?: React.ReactNode; tom?: string }) {
+  return (
+    <div className="min-w-0 rounded-lg border border-borda bg-cartao px-4 py-3">
+      <p className="truncate text-[12px] font-medium text-suave">{rotulo}</p>
+      <p className={`mt-1 truncate text-[24px] font-semibold leading-tight tracking-tight lg:text-[28px] ${tom}`}>{valor}</p>
+      {detalhe && <p className="mt-0.5 truncate text-[12px] text-suave">{detalhe}</p>}
+    </div>
+  );
+}
