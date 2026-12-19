@@ -2,7 +2,7 @@
   "name": "Casa - WhatsApp entrada",
   "nodes": [
     {
-      "id": "94e4bf69-ed91-4891-b5be-7c6d467cdc16",
+      "id": "511ba2ef-1864-417c-a443-bafccb78a80d",
       "name": "Verificação da Meta (GET)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -10,7 +10,7 @@
         0,
         0
       ],
-      "webhookId": "6eb76fce-712a-42d9-b940-3e16cb03753f",
+      "webhookId": "d9bcde35-ad52-41bc-84b1-619efb7d3bea",
       "parameters": {
         "httpMethod": "GET",
         "path": "__CAMINHO_WEBHOOK__",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "8d568f27-e568-4a65-8cd2-eed0e03e287b",
+      "id": "4ef655e9-2c3a-40a4-9322-2188f316b4c9",
       "name": "Conferir token",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -32,7 +32,7 @@
       }
     },
     {
-      "id": "876f03f5-71e9-45ea-82ef-754271851504",
+      "id": "3fbe4785-c624-4883-a45e-baadeeed15da",
       "name": "Devolver desafio",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "9aa2b516-46f5-43f6-b2f8-7b6fadf87383",
+      "id": "6a30d7d5-ca95-4dd9-8780-53c4c2a09064",
       "name": "Mensagem recebida (POST)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -55,7 +55,7 @@
         0,
         220
       ],
-      "webhookId": "b80947db-af28-49ad-9a05-44d819b78f79",
+      "webhookId": "43cacf3d-e1cf-41fc-95ba-6a4ce5500760",
       "parameters": {
         "httpMethod": "POST",
         "path": "__CAMINHO_WEBHOOK__",
@@ -63,7 +63,7 @@
       }
     },
     {
-      "id": "dfdcabec-c560-406d-b864-fe89a5b76726",
+      "id": "e36fa0bd-96a1-4b53-a7a9-4c05655e6725",
       "name": "Interpretar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "18021a31-2d7f-4f9c-9962-3dc4904236db",
+      "id": "cdc4ab35-76cb-4e0b-9d32-18c2966216f0",
       "name": "Gravar no Supabase",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -102,7 +102,7 @@
       }
     },
     {
-      "id": "ee7aa877-7cc1-41c1-b69d-552e1780ea08",
+      "id": "2da82e2a-dc74-4bf2-b4ef-7edcd98d124f",
       "name": "Tem resposta?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -120,7 +120,7 @@
           },
           "conditions": [
             {
-              "id": "4c694ee9-40c3-4146-bd85-da9bb859520e",
+              "id": "0f039072-ac7c-484c-9be5-da5c18a59527",
               "leftValue": "={{ $json.resposta }}",
               "rightValue": "",
               "operator": {
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "3a66322d-386a-4615-84b2-ef555d47095e",
+      "id": "022fd740-5390-42df-9b14-c884acf19f11",
       "name": "Responder no WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -162,7 +162,7 @@
       }
     },
     {
-      "id": "24ce83b5-9fca-4619-b4b2-293f3c4ff2a0",
+      "id": "a3ffec87-f7ea-4d25-a706-e36cb97ff774",
       "name": "Precisa de IA?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -180,7 +180,7 @@
           },
           "conditions": [
             {
-              "id": "5f2dfe5a-7a90-4611-8739-b748b07def52",
+              "id": "52725c5b-0d94-4599-ac0b-62c8c75901e4",
               "leftValue": "={{ $json.acao.tipo }}",
               "rightValue": "desconhecido",
               "operator": {
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "02880fb9-3554-45bb-90f9-3614ceec6e8c",
+      "id": "6e64878c-1d8a-4d2f-83bc-5aabee80b49a",
       "name": "Montar pedido IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -205,11 +205,11 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Central da Casa — segunda camada de entendimento: Claude (API da Anthropic).\n// Entra quando o interpretador determinístico não entende a frase. Devolve a MESMA ação\n// estruturada que interpretar.js, para passar pela mesma porta (processar_comando).\n// Funções puras: montarPedidoIA() gera o corpo da chamada; lerRespostaIA() valida o que voltou.\n\nconst MODELO_IA = \"claude-haiku-5-5\";\n\nconst FERRAMENTA = {\n  name: \"registrar_acao\",\n  description: \"Registra o que o morador pediu como uma ação da Central da Casa. Use exatamente uma vez.\",\n  input_schema: {\n    type: \"object\",\n    properties: {\n      tipo: {\n        type: \"string\",\n        enum: [\"adicionar\", \"concluir\", \"ver_lista\", \"lembrete\", \"ver_lembretes\", \"cancelar_lembrete\", \"responder\"],\n        description:\n          \"adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).\",\n      },\n      lista: { type: \"string\", description: \"Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser.\" },\n      itens: {\n        type: \"array\",\n        items: {\n          type: \"object\",\n          properties: { texto: { type: \"string\" }, quantidade: { type: \"string\", description: \"Ex.: 2, 1 kg, 1 dz. Omitir se não houver.\" } },\n          required: [\"texto\"],\n        },\n      },\n      texto: { type: \"string\", description: \"Em lembrete: o que lembrar, começando com verbo no infinitivo. Em responder: a resposta para o morador, curta e em português do Brasil.\" },\n      quando: { type: \"string\", description: \"Data e hora do lembrete em ISO 8601 com fuso -03:00, sempre no futuro.\" },\n      recorrencia: { type: \"string\", enum: [\"diaria\", \"semanal\", \"mensal\"] },\n      para: { type: \"string\", description: \"eu (quem mandou), todos (a casa) ou o primeiro nome de um morador.\" },\n      busca: { type: \"string\", description: \"Em cancelar_lembrete: palavra do lembrete a cancelar.\" },\n    },\n    required: [\"tipo\"],\n  },\n};\n\nfunction agoraEmBrasilia(agora) {\n  const f = new Intl.DateTimeFormat(\"pt-BR\", {\n    timeZone: \"America/Sao_Paulo\",\n    weekday: \"long\",\n    day: \"2-digit\",\n    month: \"long\",\n    year: \"numeric\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n  });\n  return f.format(agora);\n}\n\n/** Corpo da chamada POST https://api.anthropic.com/v1/messages */\nfunction montarPedidoIA(texto, agora = new Date(), contexto = {}) {\n  const moradores = (contexto.moradores || []).join(\", \") || \"os moradores\";\n  const listas = (contexto.listas || [\"Mercado\", \"Farmácia\", \"Casa\"]).join(\", \");\n  return {\n    model: MODELO_IA,\n    max_tokens: 600,\n    system: [\n      \"Você é a Central da Casa, assistente de uma família brasileira por mensagem.\",\n      `Agora é ${agoraEmBrasilia(agora)} (horário de Brasília, UTC-03:00).`,\n      `Moradores: ${moradores}. Listas existentes: ${listas}.`,\n      \"Transforme a mensagem numa ação chamando a ferramenta registrar_acao exatamente uma vez.\",\n      \"Datas relativas (amanhã, sexta, semana que vem, dia 10) são sempre a partir de agora. Sem hora informada, use 09:00.\",\n      \"Se a pessoa só conversar, perguntar algo ou pedir algo fora de listas e lembretes, use tipo responder com uma resposta curta, gentil e útil.\",\n      \"Nunca invente pagamentos, transferências ou dados bancários: a Central só lembra; quem paga é a pessoa.\",\n    ].join(\"\\n\"),\n    tools: [FERRAMENTA],\n    tool_choice: { type: \"tool\", name: FERRAMENTA.name },\n    messages: [{ role: \"user\", content: String(texto || \"\").slice(0, 2000) }],\n  };\n}\n\n/** Valida a resposta da API e devolve uma ação no formato de interpretar.js. */\nfunction lerRespostaIA(resposta, agora = new Date()) {\n  const bloco = (resposta && resposta.content ? resposta.content : []).find((b) => b.type === \"tool_use\" && b.name === FERRAMENTA.name);\n  if (!bloco || !bloco.input || !bloco.input.tipo) return { tipo: \"desconhecido\" };\n  const e = bloco.input;\n  const limpo = (s, max = 200) => String(s || \"\").replace(/\\s+/g, \" \").trim().slice(0, max);\n\n  switch (e.tipo) {\n    case \"adicionar\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : [])\n        .map((i) => ({ texto: limpo(i && i.texto, 80), quantidade: i && i.quantidade ? limpo(i.quantidade, 20) : null }))\n        .filter((i) => i.texto)\n        .slice(0, 30);\n      return itens.length ? { tipo: \"adicionar\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null, itens } : { tipo: \"desconhecido\" };\n    }\n    case \"concluir\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : []).map((i) => limpo(i && i.texto, 80)).filter(Boolean).slice(0, 30);\n      return itens.length ? { tipo: \"concluir\", itens } : { tipo: \"desconhecido\" };\n    }\n    case \"ver_lista\":\n      return { tipo: \"ver_lista\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null };\n    case \"ver_lembretes\":\n      return { tipo: \"ver_lembretes\" };\n    case \"cancelar_lembrete\":\n      return { tipo: \"cancelar_lembrete\", busca: e.busca ? limpo(e.busca, 60) : null };\n    case \"lembrete\": {\n      const texto = limpo(e.texto, 200);\n      const quando = new Date(e.quando || \"\");\n      if (!texto) return { tipo: \"lembrete_incompleto\", motivo: \"sem_texto\" };\n      if (isNaN(quando.getTime())) return { tipo: \"lembrete_incompleto\", motivo: \"sem_data\", texto };\n      if (quando.getTime() <= agora.getTime()) return { tipo: \"lembrete_incompleto\", motivo: \"passado\", texto };\n      const recorrencia = [\"diaria\", \"semanal\", \"mensal\"].includes(e.recorrencia) ? e.recorrencia : null;\n      const para = limpo(e.para || \"eu\", 30).toLowerCase() || \"eu\";\n      return { tipo: \"lembrete\", texto: texto.charAt(0).toUpperCase() + texto.slice(1), quando: quando.toISOString(), recorrencia, para };\n    }\n    case \"responder\": {\n      const texto = limpo(e.texto, 1000);\n      return texto ? { tipo: \"responder\", texto } : { tipo: \"desconhecido\" };\n    }\n    default:\n      return { tipo: \"desconhecido\" };\n  }\n}\n\nif (typeof module !== \"undefined\") module.exports = { montarPedidoIA, lerRespostaIA, FERRAMENTA, MODELO_IA };\n\nreturn { json: { ...$json, pedido_ia: montarPedidoIA($json.texto, new Date()) } };"
+        "jsCode": "// Central da Casa — segunda camada de entendimento: Claude (API da Anthropic).\n// Entra quando o interpretador determinístico não entende a frase. Devolve a MESMA ação\n// estruturada que interpretar.js, para passar pela mesma porta (processar_comando).\n// Funções puras: montarPedidoIA() gera o corpo da chamada; lerRespostaIA() valida o que voltou.\n\nconst MODELO_IA = \"claude-haiku-5-5\";\n\nconst FERRAMENTA = {\n  name: \"registrar_acao\",\n  description: \"Registra o que o morador pediu como uma ação da Central da Casa. Use exatamente uma vez.\",\n  input_schema: {\n    type: \"object\",\n    properties: {\n      tipo: {\n        type: \"string\",\n        enum: [\"adicionar\", \"concluir\", \"ver_lista\", \"lembrete\", \"ver_lembretes\", \"cancelar_lembrete\", \"responder\"],\n        description:\n          \"adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).\",\n      },\n      lista: { type: \"string\", description: \"Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser.\" },\n      itens: {\n        type: \"array\",\n        items: {\n          type: \"object\",\n          properties: { texto: { type: \"string\" }, quantidade: { type: \"string\", description: \"Ex.: 2, 1 kg, 1 dz. Omitir se não houver.\" } },\n          required: [\"texto\"],\n        },\n      },\n      texto: { type: \"string\", description: \"Em lembrete: o que lembrar, começando com verbo no infinitivo. Em responder: a resposta para o morador, curta e em português do Brasil.\" },\n      quando: { type: \"string\", description: \"Data e hora do lembrete em ISO 8601 com fuso -03:00, sempre no futuro.\" },\n      recorrencia: { type: \"string\", enum: [\"diaria\", \"semanal\", \"mensal\"] },\n      para: { type: \"string\", description: \"eu (quem mandou), todos (a casa) ou o primeiro nome de um morador.\" },\n      busca: { type: \"string\", description: \"Em cancelar_lembrete: palavra do lembrete a cancelar.\" },\n    },\n    required: [\"tipo\"],\n  },\n};\n\nfunction agoraEmBrasilia(agora) {\n  const f = new Intl.DateTimeFormat(\"pt-BR\", {\n    timeZone: \"America/Sao_Paulo\",\n    weekday: \"long\",\n    day: \"2-digit\",\n    month: \"long\",\n    year: \"numeric\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n  });\n  return f.format(agora);\n}\n\n/** Corpo da chamada POST https://api.anthropic.com/v1/messages */\nfunction montarPedidoIA(texto, agora = new Date(), contexto = {}) {\n  const moradores = (contexto.moradores || []).join(\", \") || \"os moradores\";\n  const listas = (contexto.listas || [\"Mercado\", \"Farmácia\", \"Casa\"]).join(\", \");\n  return {\n    model: MODELO_IA,\n    max_tokens: 600,\n    system: [\n      \"Você é a Central da Casa, assistente de uma família brasileira por mensagem.\",\n      `Agora é ${agoraEmBrasilia(agora)} (horário de Brasília, UTC-03:00).`,\n      `Moradores: ${moradores}. Listas existentes: ${listas}.`,\n      \"Transforme a mensagem numa ação chamando a ferramenta registrar_acao exatamente uma vez.\",\n      \"Datas relativas (amanhã, sexta, dia 10) são sempre a partir de agora. \\\"Semana que vem\\\" sem dia da semana é a próxima segunda-feira. Sem hora informada, use 09:00.\",\n      \"Se a pessoa só conversar, perguntar algo ou pedir algo fora de listas e lembretes, use tipo responder com uma resposta curta, gentil e útil.\",\n      \"Nunca invente pagamentos, transferências ou dados bancários: a Central só lembra; quem paga é a pessoa.\",\n    ].join(\"\\n\"),\n    tools: [FERRAMENTA],\n    tool_choice: { type: \"tool\", name: FERRAMENTA.name },\n    messages: [{ role: \"user\", content: String(texto || \"\").slice(0, 2000) }],\n  };\n}\n\n/** Valida a resposta da API e devolve uma ação no formato de interpretar.js. */\nfunction lerRespostaIA(resposta, agora = new Date()) {\n  const bloco = (resposta && resposta.content ? resposta.content : []).find((b) => b.type === \"tool_use\" && b.name === FERRAMENTA.name);\n  if (!bloco || !bloco.input || !bloco.input.tipo) return { tipo: \"desconhecido\" };\n  const e = bloco.input;\n  const limpo = (s, max = 200) => String(s || \"\").replace(/\\s+/g, \" \").trim().slice(0, max);\n\n  switch (e.tipo) {\n    case \"adicionar\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : [])\n        .map((i) => ({ texto: limpo(i && i.texto, 80), quantidade: i && i.quantidade ? limpo(i.quantidade, 20) : null }))\n        .filter((i) => i.texto)\n        .slice(0, 30);\n      return itens.length ? { tipo: \"adicionar\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null, itens } : { tipo: \"desconhecido\" };\n    }\n    case \"concluir\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : []).map((i) => limpo(i && i.texto, 80)).filter(Boolean).slice(0, 30);\n      return itens.length ? { tipo: \"concluir\", itens } : { tipo: \"desconhecido\" };\n    }\n    case \"ver_lista\":\n      return { tipo: \"ver_lista\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null };\n    case \"ver_lembretes\":\n      return { tipo: \"ver_lembretes\" };\n    case \"cancelar_lembrete\":\n      return { tipo: \"cancelar_lembrete\", busca: e.busca ? limpo(e.busca, 60) : null };\n    case \"lembrete\": {\n      const texto = limpo(e.texto, 200).replace(/[.!]+$/, \"\");\n      const quando = new Date(e.quando || \"\");\n      if (!texto) return { tipo: \"lembrete_incompleto\", motivo: \"sem_texto\" };\n      if (isNaN(quando.getTime())) return { tipo: \"lembrete_incompleto\", motivo: \"sem_data\", texto };\n      if (quando.getTime() <= agora.getTime()) return { tipo: \"lembrete_incompleto\", motivo: \"passado\", texto };\n      const recorrencia = [\"diaria\", \"semanal\", \"mensal\"].includes(e.recorrencia) ? e.recorrencia : null;\n      const para = limpo(e.para || \"eu\", 30).toLowerCase() || \"eu\";\n      return { tipo: \"lembrete\", texto: texto.charAt(0).toUpperCase() + texto.slice(1), quando: quando.toISOString(), recorrencia, para };\n    }\n    case \"responder\": {\n      const texto = limpo(e.texto, 1000);\n      return texto ? { tipo: \"responder\", texto } : { tipo: \"desconhecido\" };\n    }\n    default:\n      return { tipo: \"desconhecido\" };\n  }\n}\n\nif (typeof module !== \"undefined\") module.exports = { montarPedidoIA, lerRespostaIA, FERRAMENTA, MODELO_IA };\n\nreturn { json: { ...$json, pedido_ia: montarPedidoIA($json.texto, new Date()) } };"
       }
     },
     {
-      "id": "056178b0-4ac2-4965-96c1-14c129be11be",
+      "id": "6d17c4b9-518c-4346-a27b-5869bd680a3b",
       "name": "Claude",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -247,7 +247,7 @@
       }
     },
     {
-      "id": "68886366-0f1f-4f67-b165-add1ca6364dd",
+      "id": "0c92405b-713d-4820-bc2f-3e733509687a",
       "name": "Ler resposta do Claude",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -257,7 +257,7 @@
       ],
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "// Central da Casa — segunda camada de entendimento: Claude (API da Anthropic).\n// Entra quando o interpretador determinístico não entende a frase. Devolve a MESMA ação\n// estruturada que interpretar.js, para passar pela mesma porta (processar_comando).\n// Funções puras: montarPedidoIA() gera o corpo da chamada; lerRespostaIA() valida o que voltou.\n\nconst MODELO_IA = \"claude-haiku-5-5\";\n\nconst FERRAMENTA = {\n  name: \"registrar_acao\",\n  description: \"Registra o que o morador pediu como uma ação da Central da Casa. Use exatamente uma vez.\",\n  input_schema: {\n    type: \"object\",\n    properties: {\n      tipo: {\n        type: \"string\",\n        enum: [\"adicionar\", \"concluir\", \"ver_lista\", \"lembrete\", \"ver_lembretes\", \"cancelar_lembrete\", \"responder\"],\n        description:\n          \"adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).\",\n      },\n      lista: { type: \"string\", description: \"Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser.\" },\n      itens: {\n        type: \"array\",\n        items: {\n          type: \"object\",\n          properties: { texto: { type: \"string\" }, quantidade: { type: \"string\", description: \"Ex.: 2, 1 kg, 1 dz. Omitir se não houver.\" } },\n          required: [\"texto\"],\n        },\n      },\n      texto: { type: \"string\", description: \"Em lembrete: o que lembrar, começando com verbo no infinitivo. Em responder: a resposta para o morador, curta e em português do Brasil.\" },\n      quando: { type: \"string\", description: \"Data e hora do lembrete em ISO 8601 com fuso -03:00, sempre no futuro.\" },\n      recorrencia: { type: \"string\", enum: [\"diaria\", \"semanal\", \"mensal\"] },\n      para: { type: \"string\", description: \"eu (quem mandou), todos (a casa) ou o primeiro nome de um morador.\" },\n      busca: { type: \"string\", description: \"Em cancelar_lembrete: palavra do lembrete a cancelar.\" },\n    },\n    required: [\"tipo\"],\n  },\n};\n\nfunction agoraEmBrasilia(agora) {\n  const f = new Intl.DateTimeFormat(\"pt-BR\", {\n    timeZone: \"America/Sao_Paulo\",\n    weekday: \"long\",\n    day: \"2-digit\",\n    month: \"long\",\n    year: \"numeric\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n  });\n  return f.format(agora);\n}\n\n/** Corpo da chamada POST https://api.anthropic.com/v1/messages */\nfunction montarPedidoIA(texto, agora = new Date(), contexto = {}) {\n  const moradores = (contexto.moradores || []).join(\", \") || \"os moradores\";\n  const listas = (contexto.listas || [\"Mercado\", \"Farmácia\", \"Casa\"]).join(\", \");\n  return {\n    model: MODELO_IA,\n    max_tokens: 600,\n    system: [\n      \"Você é a Central da Casa, assistente de uma família brasileira por mensagem.\",\n      `Agora é ${agoraEmBrasilia(agora)} (horário de Brasília, UTC-03:00).`,\n      `Moradores: ${moradores}. Listas existentes: ${listas}.`,\n      \"Transforme a mensagem numa ação chamando a ferramenta registrar_acao exatamente uma vez.\",\n      \"Datas relativas (amanhã, sexta, semana que vem, dia 10) são sempre a partir de agora. Sem hora informada, use 09:00.\",\n      \"Se a pessoa só conversar, perguntar algo ou pedir algo fora de listas e lembretes, use tipo responder com uma resposta curta, gentil e útil.\",\n      \"Nunca invente pagamentos, transferências ou dados bancários: a Central só lembra; quem paga é a pessoa.\",\n    ].join(\"\\n\"),\n    tools: [FERRAMENTA],\n    tool_choice: { type: \"tool\", name: FERRAMENTA.name },\n    messages: [{ role: \"user\", content: String(texto || \"\").slice(0, 2000) }],\n  };\n}\n\n/** Valida a resposta da API e devolve uma ação no formato de interpretar.js. */\nfunction lerRespostaIA(resposta, agora = new Date()) {\n  const bloco = (resposta && resposta.content ? resposta.content : []).find((b) => b.type === \"tool_use\" && b.name === FERRAMENTA.name);\n  if (!bloco || !bloco.input || !bloco.input.tipo) return { tipo: \"desconhecido\" };\n  const e = bloco.input;\n  const limpo = (s, max = 200) => String(s || \"\").replace(/\\s+/g, \" \").trim().slice(0, max);\n\n  switch (e.tipo) {\n    case \"adicionar\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : [])\n        .map((i) => ({ texto: limpo(i && i.texto, 80), quantidade: i && i.quantidade ? limpo(i.quantidade, 20) : null }))\n        .filter((i) => i.texto)\n        .slice(0, 30);\n      return itens.length ? { tipo: \"adicionar\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null, itens } : { tipo: \"desconhecido\" };\n    }\n    case \"concluir\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : []).map((i) => limpo(i && i.texto, 80)).filter(Boolean).slice(0, 30);\n      return itens.length ? { tipo: \"concluir\", itens } : { tipo: \"desconhecido\" };\n    }\n    case \"ver_lista\":\n      return { tipo: \"ver_lista\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null };\n    case \"ver_lembretes\":\n      return { tipo: \"ver_lembretes\" };\n    case \"cancelar_lembrete\":\n      return { tipo: \"cancelar_lembrete\", busca: e.busca ? limpo(e.busca, 60) : null };\n    case \"lembrete\": {\n      const texto = limpo(e.texto, 200);\n      const quando = new Date(e.quando || \"\");\n      if (!texto) return { tipo: \"lembrete_incompleto\", motivo: \"sem_texto\" };\n      if (isNaN(quando.getTime())) return { tipo: \"lembrete_incompleto\", motivo: \"sem_data\", texto };\n      if (quando.getTime() <= agora.getTime()) return { tipo: \"lembrete_incompleto\", motivo: \"passado\", texto };\n      const recorrencia = [\"diaria\", \"semanal\", \"mensal\"].includes(e.recorrencia) ? e.recorrencia : null;\n      const para = limpo(e.para || \"eu\", 30).toLowerCase() || \"eu\";\n      return { tipo: \"lembrete\", texto: texto.charAt(0).toUpperCase() + texto.slice(1), quando: quando.toISOString(), recorrencia, para };\n    }\n    case \"responder\": {\n      const texto = limpo(e.texto, 1000);\n      return texto ? { tipo: \"responder\", texto } : { tipo: \"desconhecido\" };\n    }\n    default:\n      return { tipo: \"desconhecido\" };\n  }\n}\n\nif (typeof module !== \"undefined\") module.exports = { montarPedidoIA, lerRespostaIA, FERRAMENTA, MODELO_IA };\n\nconst antes = $('Montar pedido IA').item.json;\nconst { pedido_ia, ...resto } = antes;\nreturn { json: { ...resto, acao: lerRespostaIA($json, new Date()), via_ia: true } };"
+        "jsCode": "// Central da Casa — segunda camada de entendimento: Claude (API da Anthropic).\n// Entra quando o interpretador determinístico não entende a frase. Devolve a MESMA ação\n// estruturada que interpretar.js, para passar pela mesma porta (processar_comando).\n// Funções puras: montarPedidoIA() gera o corpo da chamada; lerRespostaIA() valida o que voltou.\n\nconst MODELO_IA = \"claude-haiku-5-5\";\n\nconst FERRAMENTA = {\n  name: \"registrar_acao\",\n  description: \"Registra o que o morador pediu como uma ação da Central da Casa. Use exatamente uma vez.\",\n  input_schema: {\n    type: \"object\",\n    properties: {\n      tipo: {\n        type: \"string\",\n        enum: [\"adicionar\", \"concluir\", \"ver_lista\", \"lembrete\", \"ver_lembretes\", \"cancelar_lembrete\", \"responder\"],\n        description:\n          \"adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).\",\n      },\n      lista: { type: \"string\", description: \"Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser.\" },\n      itens: {\n        type: \"array\",\n        items: {\n          type: \"object\",\n          properties: { texto: { type: \"string\" }, quantidade: { type: \"string\", description: \"Ex.: 2, 1 kg, 1 dz. Omitir se não houver.\" } },\n          required: [\"texto\"],\n        },\n      },\n      texto: { type: \"string\", description: \"Em lembrete: o que lembrar, começando com verbo no infinitivo. Em responder: a resposta para o morador, curta e em português do Brasil.\" },\n      quando: { type: \"string\", description: \"Data e hora do lembrete em ISO 8601 com fuso -03:00, sempre no futuro.\" },\n      recorrencia: { type: \"string\", enum: [\"diaria\", \"semanal\", \"mensal\"] },\n      para: { type: \"string\", description: \"eu (quem mandou), todos (a casa) ou o primeiro nome de um morador.\" },\n      busca: { type: \"string\", description: \"Em cancelar_lembrete: palavra do lembrete a cancelar.\" },\n    },\n    required: [\"tipo\"],\n  },\n};\n\nfunction agoraEmBrasilia(agora) {\n  const f = new Intl.DateTimeFormat(\"pt-BR\", {\n    timeZone: \"America/Sao_Paulo\",\n    weekday: \"long\",\n    day: \"2-digit\",\n    month: \"long\",\n    year: \"numeric\",\n    hour: \"2-digit\",\n    minute: \"2-digit\",\n  });\n  return f.format(agora);\n}\n\n/** Corpo da chamada POST https://api.anthropic.com/v1/messages */\nfunction montarPedidoIA(texto, agora = new Date(), contexto = {}) {\n  const moradores = (contexto.moradores || []).join(\", \") || \"os moradores\";\n  const listas = (contexto.listas || [\"Mercado\", \"Farmácia\", \"Casa\"]).join(\", \");\n  return {\n    model: MODELO_IA,\n    max_tokens: 600,\n    system: [\n      \"Você é a Central da Casa, assistente de uma família brasileira por mensagem.\",\n      `Agora é ${agoraEmBrasilia(agora)} (horário de Brasília, UTC-03:00).`,\n      `Moradores: ${moradores}. Listas existentes: ${listas}.`,\n      \"Transforme a mensagem numa ação chamando a ferramenta registrar_acao exatamente uma vez.\",\n      \"Datas relativas (amanhã, sexta, dia 10) são sempre a partir de agora. \\\"Semana que vem\\\" sem dia da semana é a próxima segunda-feira. Sem hora informada, use 09:00.\",\n      \"Se a pessoa só conversar, perguntar algo ou pedir algo fora de listas e lembretes, use tipo responder com uma resposta curta, gentil e útil.\",\n      \"Nunca invente pagamentos, transferências ou dados bancários: a Central só lembra; quem paga é a pessoa.\",\n    ].join(\"\\n\"),\n    tools: [FERRAMENTA],\n    tool_choice: { type: \"tool\", name: FERRAMENTA.name },\n    messages: [{ role: \"user\", content: String(texto || \"\").slice(0, 2000) }],\n  };\n}\n\n/** Valida a resposta da API e devolve uma ação no formato de interpretar.js. */\nfunction lerRespostaIA(resposta, agora = new Date()) {\n  const bloco = (resposta && resposta.content ? resposta.content : []).find((b) => b.type === \"tool_use\" && b.name === FERRAMENTA.name);\n  if (!bloco || !bloco.input || !bloco.input.tipo) return { tipo: \"desconhecido\" };\n  const e = bloco.input;\n  const limpo = (s, max = 200) => String(s || \"\").replace(/\\s+/g, \" \").trim().slice(0, max);\n\n  switch (e.tipo) {\n    case \"adicionar\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : [])\n        .map((i) => ({ texto: limpo(i && i.texto, 80), quantidade: i && i.quantidade ? limpo(i.quantidade, 20) : null }))\n        .filter((i) => i.texto)\n        .slice(0, 30);\n      return itens.length ? { tipo: \"adicionar\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null, itens } : { tipo: \"desconhecido\" };\n    }\n    case \"concluir\": {\n      const itens = (Array.isArray(e.itens) ? e.itens : []).map((i) => limpo(i && i.texto, 80)).filter(Boolean).slice(0, 30);\n      return itens.length ? { tipo: \"concluir\", itens } : { tipo: \"desconhecido\" };\n    }\n    case \"ver_lista\":\n      return { tipo: \"ver_lista\", lista: e.lista ? limpo(e.lista, 40).toLowerCase() : null };\n    case \"ver_lembretes\":\n      return { tipo: \"ver_lembretes\" };\n    case \"cancelar_lembrete\":\n      return { tipo: \"cancelar_lembrete\", busca: e.busca ? limpo(e.busca, 60) : null };\n    case \"lembrete\": {\n      const texto = limpo(e.texto, 200).replace(/[.!]+$/, \"\");\n      const quando = new Date(e.quando || \"\");\n      if (!texto) return { tipo: \"lembrete_incompleto\", motivo: \"sem_texto\" };\n      if (isNaN(quando.getTime())) return { tipo: \"lembrete_incompleto\", motivo: \"sem_data\", texto };\n      if (quando.getTime() <= agora.getTime()) return { tipo: \"lembrete_incompleto\", motivo: \"passado\", texto };\n      const recorrencia = [\"diaria\", \"semanal\", \"mensal\"].includes(e.recorrencia) ? e.recorrencia : null;\n      const para = limpo(e.para || \"eu\", 30).toLowerCase() || \"eu\";\n      return { tipo: \"lembrete\", texto: texto.charAt(0).toUpperCase() + texto.slice(1), quando: quando.toISOString(), recorrencia, para };\n    }\n    case \"responder\": {\n      const texto = limpo(e.texto, 1000);\n      return texto ? { tipo: \"responder\", texto } : { tipo: \"desconhecido\" };\n    }\n    default:\n      return { tipo: \"desconhecido\" };\n  }\n}\n\nif (typeof module !== \"undefined\") module.exports = { montarPedidoIA, lerRespostaIA, FERRAMENTA, MODELO_IA };\n\nconst antes = $('Montar pedido IA').item.json;\nconst { pedido_ia, ...resto } = antes;\nreturn { json: { ...resto, acao: lerRespostaIA($json, new Date()), via_ia: true } };"
       }
     }
   ],

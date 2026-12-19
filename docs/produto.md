@@ -37,9 +37,10 @@ Regras: a IA nunca move dinheiro, nunca fala com quem não é da casa, e toda a�
 ### Fase 1: POC em casa (agora)
 
 - [x] Listas e lembretes por mensagem; disparo com recorrência; Alexa avisando a casa
-- [ ] Canal funcionando: Telegram (sem custo) enquanto o número de WhatsApp não chega
-- [ ] Claude: frases fora do padrão e conversa
-- [ ] Resumo da manhã e lembrete com "✅ feito" + escalonamento para a Alexa
+- [x] Canal funcionando: Telegram (sem custo) enquanto o número de WhatsApp não chega
+- [x] Claude: frases fora do padrão e conversa
+- [x] Resumo da manhã às 7h
+- [ ] Lembrete com "✅ feito" + escalonamento para a Alexa
 - [ ] Contas a pagar: CPFL por e-mail, água por foto, boleto da escola pelo DDA, código e Pix na mensagem
 - [ ] Baixa automática via Open Finance (somente leitura)
 

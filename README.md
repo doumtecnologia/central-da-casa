@@ -116,6 +116,7 @@ node --test n8n/interpretar.test.js
 - [x] Alexa: lembretes da casa falados no Echo, com horário de silêncio
 - [x] Telegram como segundo canal (vínculo pelo contato)
 - [x] Claude para frases fora do padrão e conversa
+- [x] Resumo da manhã às 7h
 - [ ] Número definitivo da casa na Cloud API e modelo de mensagem para lembretes fora da janela de 24 h
 - [ ] Contas a pagar: conta de luz lida do e-mail, conta de água por foto, alerta de vencimento
 - [ ] Recados da escola e boletos do DDA (via notificações do celular no Home Assistant)

@@ -25,7 +25,7 @@ test("adicionar e concluir", () => {
 });
 
 test("lembrete válido, sem data e no passado", () => {
-  assert.deepEqual(lerRespostaIA(resp({ tipo: "lembrete", texto: "levar a Lola no dentista", quando: "2026-12-22T14:30:00-03:00", para: "Todos" }), AGORA), {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "lembrete", texto: "levar a Lola no dentista.", quando: "2026-12-22T14:30:00-03:00", para: "Todos" }), AGORA), {
     tipo: "lembrete",
     texto: "Levar a Lola no dentista",
     quando: "2026-12-22T17:30:00.000Z",

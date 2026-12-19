@@ -289,6 +289,27 @@ return $input.all()
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
 
+/* ── Fluxo 4: resumo da manhã (7h, um por morador) ── */
+const resumo = {
+  name: "Casa - resumo da manhã",
+  nodes: [
+    {
+      id: id(), name: "Todo dia às 7h", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "cronExpression", expression: "0 7 * * *" }] } },
+    },
+    rpc("resumo_manha", "{}", [220, 0], { name: "Montar resumos" }),
+    naoVazio("telegram_id", "Tem Telegram?", [440, 0]),
+    enviarTelegram("Resumo no Telegram", [660, -80], "={{ $json.telegram_id }}", "={{ $json.texto.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\\*([^*\\n]+)\\*/g,'<b>$1</b>') }}", { onError: "continueRegularOutput" }),
+    enviarWhatsApp("$json.whatsapp", "$json.texto", [660, 80], "Resumo no WhatsApp", { onError: "continueRegularOutput" }),
+  ],
+  connections: {
+    "Todo dia às 7h": { main: [[{ node: "Montar resumos", type: "main", index: 0 }]] },
+    "Montar resumos": { main: [[{ node: "Tem Telegram?", type: "main", index: 0 }]] },
+    "Tem Telegram?": { main: [[{ node: "Resumo no Telegram", type: "main", index: 0 }], [{ node: "Resumo no WhatsApp", type: "main", index: 0 }]] },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
+};
+
 /* ── Fluxo 3: Telegram (mesmo cérebro, outro canal) ── */
 const codigoTelegram = `${interpretador}
 // ── n8n: mensagem do Telegram → ação ──
@@ -376,4 +397,5 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
 fs.writeFileSync(path.join(SAIDA, "telegram-entrada.json"), JSON.stringify(telegram, null, 2));
 fs.writeFileSync(path.join(SAIDA, "whatsapp-entrada.json"), JSON.stringify(entrada, null, 2));
 fs.writeFileSync(path.join(SAIDA, "lembretes-disparo.json"), JSON.stringify(disparo, null, 2));
+fs.writeFileSync(path.join(SAIDA, "resumo-manha.json"), JSON.stringify(resumo, null, 2));
 console.log("fluxos gerados em", SAIDA);

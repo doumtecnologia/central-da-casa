@@ -61,7 +61,7 @@ function montarPedidoIA(texto, agora = new Date(), contexto = {}) {
       `Agora é ${agoraEmBrasilia(agora)} (horário de Brasília, UTC-03:00).`,
       `Moradores: ${moradores}. Listas existentes: ${listas}.`,
       "Transforme a mensagem numa ação chamando a ferramenta registrar_acao exatamente uma vez.",
-      "Datas relativas (amanhã, sexta, semana que vem, dia 10) são sempre a partir de agora. Sem hora informada, use 09:00.",
+      "Datas relativas (amanhã, sexta, dia 10) são sempre a partir de agora. \"Semana que vem\" sem dia da semana é a próxima segunda-feira. Sem hora informada, use 09:00.",
       "Se a pessoa só conversar, perguntar algo ou pedir algo fora de listas e lembretes, use tipo responder com uma resposta curta, gentil e útil.",
       "Nunca invente pagamentos, transferências ou dados bancários: a Central só lembra; quem paga é a pessoa.",
     ].join("\n"),
@@ -97,7 +97,7 @@ function lerRespostaIA(resposta, agora = new Date()) {
     case "cancelar_lembrete":
       return { tipo: "cancelar_lembrete", busca: e.busca ? limpo(e.busca, 60) : null };
     case "lembrete": {
-      const texto = limpo(e.texto, 200);
+      const texto = limpo(e.texto, 200).replace(/[.!]+$/, "");
       const quando = new Date(e.quando || "");
       if (!texto) return { tipo: "lembrete_incompleto", motivo: "sem_texto" };
       if (isNaN(quando.getTime())) return { tipo: "lembrete_incompleto", motivo: "sem_data", texto };
