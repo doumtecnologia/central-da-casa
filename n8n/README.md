@@ -8,13 +8,14 @@ O n8n é a ponte entre o WhatsApp (Cloud API da Meta) e o Supabase. A inteligên
 | Fluxo | O que faz |
 |---|---|
 | `whatsapp-entrada.json` | Webhook da Meta → interpreta → `processar_comando` → responde no WhatsApp |
-| `lembretes-disparo.json` | A cada minuto: lembretes vencidos → envia → marca enviado (ou agenda o próximo, se recorrente) |
+| `lembretes-disparo.json` | A cada minuto: lembretes vencidos → envia no WhatsApp → marca enviado (ou agenda o próximo, se recorrente). Lembretes da casa toda também são falados na Alexa, via Home Assistant, fora do horário de silêncio (22h–7h) |
 
 Os JSON são gerados por `montar.js`, que embute o interpretador no nó Code. No repositório eles vêm com marcadores (`__SUPABASE_URL__`, `__PHONE_ID__`, `__CAMINHO_WEBHOOK__`, `__VERIFY_TOKEN__`). Para gerar a sua versão:
 
 ```bash
 SAIDA=/tmp/meus-fluxos SUPABASE_URL=https://xxxx.supabase.co PHONE_ID=123 \
 CAMINHO_WEBHOOK="wa-$(openssl rand -hex 12)" VERIFY_TOKEN="$(openssl rand -hex 16)" \
+HA_URL=http://192.168.0.10 ALEXA_NOTIFY=notify.sala_echo_dot_anunciar \
 node n8n/montar.js
 ```
 
@@ -24,6 +25,7 @@ node n8n/montar.js
 |---|---|---|
 | `Supabase casa` | `apikey` | chave secreta do projeto (`sb_secret_…`) |
 | `WhatsApp token` | `Authorization` | `Bearer <token do usuário de sistema>` |
+| `HA token` | `Authorization` | `Bearer <token de longa duração do Home Assistant>` |
 
 ## Segurança
 

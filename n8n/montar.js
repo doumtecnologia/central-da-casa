@@ -10,6 +10,8 @@ const SUPABASE_URL = v("SUPABASE_URL");
 const PHONE_ID = v("PHONE_ID");
 const CAMINHO = v("CAMINHO_WEBHOOK"); // parte secreta da URL do webhook
 const VERIFY = v("VERIFY_TOKEN");
+const HA_URL = v("HA_URL"); // ex.: http://192.168.100.6
+const ALEXA = v("ALEXA_NOTIFY"); // ex.: notify.sala_de_estar_echo_dot_anunciar
 const SAIDA = process.env.SAIDA || __dirname;
 
 const interpretador = fs.readFileSync(path.join(__dirname, "interpretar.js"), "utf8");
@@ -17,6 +19,7 @@ const id = () => crypto.randomUUID();
 
 const credSupabase = { httpHeaderAuth: { id: "", name: "Supabase casa" } };
 const credWhatsApp = { httpHeaderAuth: { id: "", name: "WhatsApp token" } };
+const credHA = { httpHeaderAuth: { id: "", name: "HA token" } };
 
 const rpc = (nome, corpo, pos, extra = {}) => ({
   id: id(),
@@ -153,12 +156,47 @@ const disparo = {
       [880, -20],
       { name: "Marcar como enviado" },
     ),
+    {
+      id: id(), name: "Avisar na Alexa?", type: "n8n-nodes-base.code", typeVersion: 2, position: [660, 180],
+      parameters: {
+        jsCode: `// Só lembretes da casa toda ("lembra a gente"), um aviso por lembrete, e nunca entre 22h e 7h.
+const hora = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false }).format(new Date()));
+if (hora < 7 || hora >= 22) return [];
+const vistos = new Set();
+return $input.all()
+  .filter((i) => i.json.para_todos && !vistos.has(i.json.lembrete_id) && vistos.add(i.json.lembrete_id))
+  .map((i) => ({ json: { mensagem: "Lembrete da casa: " + i.json.texto } }));`,
+      },
+    },
+    {
+      id: id(), name: "Falar na Alexa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [880, 180],
+      credentials: credHA, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: `${HA_URL}/api/services/notify/send_message`,
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendBody: true,
+        specifyBody: "json",
+        jsonBody: `={{ JSON.stringify({ entity_id: "${ALEXA}", message: $json.mensagem }) }}`,
+        options: {},
+      },
+    },
   ],
   connections: {
     "A cada minuto": { main: [[{ node: "Lembretes vencidos", type: "main", index: 0 }]] },
     "Lembretes vencidos": { main: [[{ node: "Tem lembrete?", type: "main", index: 0 }]] },
-    "Tem lembrete?": { main: [[{ node: "Enviar lembrete", type: "main", index: 0 }], []] },
+    "Tem lembrete?": {
+      main: [
+        [
+          { node: "Enviar lembrete", type: "main", index: 0 },
+          { node: "Avisar na Alexa?", type: "main", index: 0 },
+        ],
+        [],
+      ],
+    },
     "Enviar lembrete": { main: [[{ node: "Marcar como enviado", type: "main", index: 0 }]] },
+    "Avisar na Alexa?": { main: [[{ node: "Falar na Alexa", type: "main", index: 0 }]] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };

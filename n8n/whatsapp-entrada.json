@@ -2,7 +2,7 @@
   "name": "Casa - WhatsApp entrada",
   "nodes": [
     {
-      "id": "1f77564c-43da-48d7-929e-63e09e129a24",
+      "id": "982deeb1-7196-4e45-a386-981f93980ac4",
       "name": "Verificação da Meta (GET)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -10,7 +10,7 @@
         0,
         0
       ],
-      "webhookId": "f0b542b1-e8b1-4b57-b46e-86378320f5f6",
+      "webhookId": "a75ab4a3-270b-4295-924e-aef99a89c487",
       "parameters": {
         "httpMethod": "GET",
         "path": "__CAMINHO_WEBHOOK__",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "8f9bc8b0-f981-4d34-90ce-3a45ffc728fc",
+      "id": "1c0850ee-0289-46b4-adce-6ccb4574d3d1",
       "name": "Conferir token",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -32,7 +32,7 @@
       }
     },
     {
-      "id": "e5ea24e8-263e-4929-adb2-415bfdccd17c",
+      "id": "9f4718bd-b725-4b97-ae8a-c18a341dc629",
       "name": "Devolver desafio",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "55685c37-cc76-4eaa-aff8-762dbf41d2a1",
+      "id": "c5659a52-953b-44c3-ba01-7ea6c546ad2f",
       "name": "Mensagem recebida (POST)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -55,7 +55,7 @@
         0,
         220
       ],
-      "webhookId": "bcfed890-594e-46cd-9eba-99c192de8088",
+      "webhookId": "7556d78e-1888-4730-bc6f-beeef599d67f",
       "parameters": {
         "httpMethod": "POST",
         "path": "__CAMINHO_WEBHOOK__",
@@ -63,7 +63,7 @@
       }
     },
     {
-      "id": "533986e3-94d0-4dae-b728-7d6b5120ad4e",
+      "id": "6cbf7963-6f5e-4854-8c1a-8234f83e7fb7",
       "name": "Interpretar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "370f179c-414f-467d-bba8-6c801f5c190c",
+      "id": "cb259131-fe7c-45d6-85bc-64507cfb7047",
       "name": "Gravar no Supabase",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -102,7 +102,7 @@
       }
     },
     {
-      "id": "50ef2d93-d449-4686-b1b9-2e621c07a21e",
+      "id": "7e5b22b4-24f1-4e3a-bb3f-5dfd351b071f",
       "name": "Tem resposta?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -120,7 +120,7 @@
           },
           "conditions": [
             {
-              "id": "7e92b842-d4e6-4039-9aaf-0b3356c3c04e",
+              "id": "ac11617b-e7d4-42d0-b171-633076f5e2c4",
               "leftValue": "={{ $json.resposta }}",
               "rightValue": "",
               "operator": {
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "fe1239d2-1643-4967-b770-73e199235b2b",
+      "id": "9a013210-1ddf-47b1-839e-fda334772a60",
       "name": "Responder no WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

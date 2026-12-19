@@ -2,7 +2,7 @@
   "name": "Casa - lembretes (disparo)",
   "nodes": [
     {
-      "id": "073bbba8-811d-4c1b-817d-0da8d577c506",
+      "id": "29da13d2-d17b-4170-b998-dd3ae714b530",
       "name": "A cada minuto",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "3b83e83a-f4bc-4211-a8d3-4f783ce4b93f",
+      "id": "1174e096-1269-45dd-9b46-be1dd9f2cc47",
       "name": "Lembretes vencidos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "bdfe24fe-6129-4a9f-9f86-68c2db4bbec2",
+      "id": "1677698a-8cfa-42cd-8963-04b214248d4c",
       "name": "Tem lembrete?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "9eceb136-5dda-43cd-bd4c-6f22a5182616",
+              "id": "dae2c815-a723-4573-bd86-b9cb1e31ca58",
               "leftValue": "={{ $json.lembrete_id }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "4a526188-f4d2-4313-b83f-828d59ff3649",
+      "id": "a52a5479-f445-4728-a9ca-ebf541b6bbf8",
       "name": "Enviar lembrete",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -109,7 +109,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "cacc1237-bdcd-481a-93cb-e38ba4cc3a64",
+      "id": "374bbdbf-4706-4568-9147-04d24cf67394",
       "name": "Marcar como enviado",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -131,6 +131,46 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ p_id: $('Tem lembrete?').item.json.lembrete_id, p_ok: !$json.error }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "13f983e2-f0b9-4f6d-a30e-c6c2be57420f",
+      "name": "Avisar na Alexa?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        180
+      ],
+      "parameters": {
+        "jsCode": "// Só lembretes da casa toda (\"lembra a gente\"), um aviso por lembrete, e nunca entre 22h e 7h.\nconst hora = Number(new Intl.DateTimeFormat(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", hour12: false }).format(new Date()));\nif (hora < 7 || hora >= 22) return [];\nconst vistos = new Set();\nreturn $input.all()\n  .filter((i) => i.json.para_todos && !vistos.has(i.json.lembrete_id) && vistos.add(i.json.lembrete_id))\n  .map((i) => ({ json: { mensagem: \"Lembrete da casa: \" + i.json.texto } }));"
+      }
+    },
+    {
+      "id": "be266f98-df71-462d-ad3b-28b66deb002c",
+      "name": "Falar na Alexa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        180
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HA token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "__HA_URL__/api/services/notify/send_message",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ entity_id: \"__ALEXA_NOTIFY__\", message: $json.mensagem }) }}",
         "options": {}
       }
     }
@@ -165,6 +205,11 @@
             "node": "Enviar lembrete",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Avisar na Alexa?",
+            "type": "main",
+            "index": 0
           }
         ],
         []
@@ -175,6 +220,17 @@
         [
           {
             "node": "Marcar como enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar na Alexa?": {
+      "main": [
+        [
+          {
+            "node": "Falar na Alexa",
             "type": "main",
             "index": 0
           }
