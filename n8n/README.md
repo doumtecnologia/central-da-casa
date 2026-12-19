@@ -42,4 +42,5 @@ Fora da janela de 24 h após a última mensagem da pessoa, a Meta só entrega **
 - **App não publicado só recebe webhooks de teste.** Mensagens reais, mesmo dos administradores, só chegam ao n8n depois de publicar o app (exige URL de política de privacidade; a da Central é `/privacidade`).
 - **Token permanente = usuário do sistema.** Crie no portfólio empresarial, com validade "Nunca" e as permissões `whatsapp_business_messaging` e `whatsapp_business_management`.
 - **Atribua três ativos ao usuário do sistema:** o app, a *conta do WhatsApp* **e** a *conta de mensagens*. Na estrutura nova da Meta, o ID que o painel chama de "conta de mensagens" é o que a API usa; sem ele, o envio falha com `(#133010) Account not registered` e as consultas com `Object ... does not exist`.
+- **Inscreva a conta de mensagens no app:** `POST /{WABA_ID}/subscribed_apps` com o token. Sem isso o webhook é verificado, mas as mensagens reais nunca chegam.
 - **Header Auth do n8n manda o valor como está:** o campo precisa ser `Bearer <token>`. Sem o prefixo, a Meta responde `code 190 Authentication Error`.
