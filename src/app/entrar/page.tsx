@@ -45,7 +45,7 @@ export default function Entrar() {
             <House className="size-8" strokeWidth={2.2} />
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight">Central da Casa</h1>
-          <p className="mt-2 text-[15px] text-white/80">Listas, lembretes e contas da casa, também pelo WhatsApp.</p>
+          <p className="mt-2 text-[15px] text-white/80">Listas, lembretes e aparelhos da casa, também por mensagem.</p>
         </div>
 
         <div className="rounded-[32px] bg-cartao p-6 text-tinta shadow-[0_30px_60px_-20px_rgba(20,10,60,0.55)]">

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Central da Casa",
-  description: "Listas, lembretes e a rotina da casa, com WhatsApp e Home Assistant.",
+  description: "Listas, lembretes, contas e aparelhos da casa por mensagem, com IA, Alexa e Home Assistant.",
   manifest: "/manifest.webmanifest",
 };
 
