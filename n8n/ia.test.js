@@ -1,0 +1,47 @@
+// Testes da camada de IA (sem chamar a API): node --test n8n/ia.test.js
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { montarPedidoIA, lerRespostaIA } = require("./ia.js");
+
+const AGORA = new Date("2026-12-19T16:00:00Z"); // sábado, 13:00 em Brasília
+const resp = (input) => ({ content: [{ type: "tool_use", name: "registrar_acao", input }] });
+
+test("pedido força a ferramenta e leva a data de Brasília", () => {
+  const p = montarPedidoIA("bota aí pra comprar fralda", AGORA, { moradores: ["André", "Mariana"] });
+  assert.equal(p.tool_choice.name, "registrar_acao");
+  assert.match(p.system, /sábado/);
+  assert.match(p.system, /André, Mariana/);
+  assert.equal(p.messages[0].content, "bota aí pra comprar fralda");
+});
+
+test("adicionar e concluir", () => {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "adicionar", lista: "Mercado", itens: [{ texto: "fralda", quantidade: "2 pacotes" }, { texto: " " }] }), AGORA), {
+    tipo: "adicionar",
+    lista: "mercado",
+    itens: [{ texto: "fralda", quantidade: "2 pacotes" }],
+  });
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "concluir", itens: [{ texto: "leite" }] }), AGORA), { tipo: "concluir", itens: ["leite"] });
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "adicionar", itens: [] }), AGORA), { tipo: "desconhecido" });
+});
+
+test("lembrete válido, sem data e no passado", () => {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "lembrete", texto: "levar a Lola no dentista", quando: "2026-12-22T14:30:00-03:00", para: "Todos" }), AGORA), {
+    tipo: "lembrete",
+    texto: "Levar a Lola no dentista",
+    quando: "2026-12-22T17:30:00.000Z",
+    recorrencia: null,
+    para: "todos",
+  });
+  assert.equal(lerRespostaIA(resp({ tipo: "lembrete", texto: "x", quando: "ontem" }), AGORA).motivo, "sem_data");
+  assert.equal(lerRespostaIA(resp({ tipo: "lembrete", texto: "x", quando: "2026-12-01T10:00:00-03:00" }), AGORA).motivo, "passado");
+});
+
+test("responder e respostas estranhas", () => {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "responder", texto: "DDA é o Débito Direto Autorizado." }), AGORA), {
+    tipo: "responder",
+    texto: "DDA é o Débito Direto Autorizado.",
+  });
+  assert.deepEqual(lerRespostaIA({ content: [{ type: "text", text: "oi" }] }, AGORA), { tipo: "desconhecido" });
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "transferir_dinheiro" }), AGORA), { tipo: "desconhecido" });
+  assert.deepEqual(lerRespostaIA(null, AGORA), { tipo: "desconhecido" });
+});

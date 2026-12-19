@@ -59,11 +59,12 @@ flowchart LR
 | **Home Assistant** | Fala os lembretes da casa no Echo Dot (integração oficial *Alexa Devices*) e, no futuro, presença e sensores. |
 | **Cloudflare Tunnel** | Publica o n8n sem abrir portas no roteador. O editor fica atrás do Cloudflare Access; só `/webhook/*` é público. |
 
-Detalhes em [docs/arquitetura.md](docs/arquitetura.md) e [n8n/README.md](n8n/README.md).
+Detalhes em [docs/arquitetura.md](docs/arquitetura.md), [n8n/README.md](n8n/README.md) e na visão de produto em [docs/produto.md](docs/produto.md).
 
 ## Decisões técnicas
 
-- **Interpretador próprio em vez de IA para frases comuns.** [`n8n/interpretar.js`](n8n/interpretar.js) é uma função pura que entende listas, datas relativas ("amanhã às 8h", "sexta", "dia 20", "daqui a 30 minutos") e recorrência ("toda segunda", "todo dia 10") em português. Resposta instantânea, custo zero e coberta por testes (`node --test n8n/interpretar.test.js`).
+- **Duas camadas de entendimento.** O Claude (API da Anthropic) entra só quando o interpretador próprio não entende a frase, e responde sempre por *tool use* com uma ação validada antes de tocar no banco.
+- **Interpretador próprio para frases comuns.** [`n8n/interpretar.js`](n8n/interpretar.js) é uma função pura que entende listas, datas relativas ("amanhã às 8h", "sexta", "dia 20", "daqui a 30 minutos") e recorrência ("toda segunda", "todo dia 10") em português. Resposta instantânea, custo zero e coberta por testes (`node --test n8n/interpretar.test.js`).
 - **Regras de negócio no banco.** `processar_comando()` é uma função `security definer` no Postgres: valida o número, evita processar a mesma mensagem duas vezes (`wa_message_id` único), grava e devolve a resposta pronta. O n8n fica só como cola.
 - **Disparo sem duplicidade.** `pegar_lembretes_vencidos()` usa `for update skip locked`; `finalizar_lembrete()` é idempotente e reagenda recorrentes (dia, semana, mês).
 - **Menor privilégio.** O painel usa a chave pública e depende do RLS; a chave secreta vive só no n8n. As funções do WhatsApp são revogadas de `anon` e `authenticated`.
@@ -113,6 +114,8 @@ node --test n8n/interpretar.test.js
 - [x] WhatsApp → listas e lembretes (interpretador pt-BR com testes)
 - [x] Disparo de lembretes com recorrência
 - [x] Alexa: lembretes da casa falados no Echo, com horário de silêncio
+- [x] Telegram como segundo canal (vínculo pelo contato)
+- [x] Claude para frases fora do padrão e conversa
 - [ ] Número definitivo da casa na Cloud API e modelo de mensagem para lembretes fora da janela de 24 h
 - [ ] Contas a pagar: conta de luz lida do e-mail, conta de água por foto, alerta de vencimento
 - [ ] Recados da escola e boletos do DDA (via notificações do celular no Home Assistant)
@@ -121,7 +124,7 @@ node --test n8n/interpretar.test.js
 
 ## Stack
 
-Next.js 16 · React 19 · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · n8n · WhatsApp Cloud API · Home Assistant · Cloudflare Tunnel · Tailscale · Vercel · Resend
+Next.js 16 · React 19 · Tailwind CSS 4 · Claude (Anthropic API) · Supabase (Postgres, Auth, RLS) · n8n · WhatsApp Cloud API · Home Assistant · Cloudflare Tunnel · Tailscale · Vercel · Resend
 
 ## Autor
 

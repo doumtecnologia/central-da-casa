@@ -15,12 +15,65 @@ const ALEXA = v("ALEXA_NOTIFY"); // ex.: notify.sala_de_estar_echo_dot_anunciar
 const SAIDA = process.env.SAIDA || __dirname;
 
 const interpretador = fs.readFileSync(path.join(__dirname, "interpretar.js"), "utf8");
+const camadaIA = fs.readFileSync(path.join(__dirname, "ia.js"), "utf8");
 const id = () => crypto.randomUUID();
 
 const credSupabase = { httpHeaderAuth: { id: "", name: "Supabase casa" } };
 const credWhatsApp = { httpHeaderAuth: { id: "", name: "WhatsApp token" } };
 const credHA = { httpHeaderAuth: { id: "", name: "HA token" } };
 const credTelegram = { telegramApi: { id: "", name: "Telegram casa" } };
+const credAnthropic = { httpHeaderAuth: { id: "", name: "Anthropic casa" } };
+
+/** Ramo do Claude: só para o que o interpretador não entendeu. Volta para `destino`. */
+function ramoIA(x, y, destino) {
+  const nodes = [
+    {
+      id: id(), name: "Precisa de IA?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [x, y],
+      parameters: {
+        conditions: {
+          options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
+          conditions: [{ id: id(), leftValue: "={{ $json.acao.tipo }}", rightValue: "desconhecido", operator: { type: "string", operation: "equals" } }],
+          combinator: "and",
+        },
+        options: {},
+      },
+    },
+    {
+      id: id(), name: "Montar pedido IA", type: "n8n-nodes-base.code", typeVersion: 2, position: [x + 220, y + 160],
+      parameters: { mode: "runOnceForEachItem", jsCode: `${camadaIA}\nreturn { json: { ...$json, pedido_ia: montarPedidoIA($json.texto, new Date()) } };` },
+    },
+    {
+      id: id(), name: "Claude", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [x + 440, y + 160],
+      credentials: credAnthropic, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: "https://api.anthropic.com/v1/messages",
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendHeaders: true,
+        headerParameters: { parameters: [{ name: "anthropic-version", value: "2023-06-01" }] },
+        sendBody: true,
+        specifyBody: "json",
+        jsonBody: "={{ JSON.stringify($json.pedido_ia) }}",
+        options: { timeout: 20000 },
+      },
+    },
+    {
+      id: id(), name: "Ler resposta do Claude", type: "n8n-nodes-base.code", typeVersion: 2, position: [x + 660, y + 160],
+      parameters: {
+        mode: "runOnceForEachItem",
+        jsCode: `${camadaIA}\nconst antes = $('Montar pedido IA').item.json;\nconst { pedido_ia, ...resto } = antes;\nreturn { json: { ...resto, acao: lerRespostaIA($json, new Date()), via_ia: true } };`,
+      },
+    },
+  ];
+  const connections = {
+    "Precisa de IA?": { main: [[{ node: "Montar pedido IA", type: "main", index: 0 }], [{ node: destino, type: "main", index: 0 }]] },
+    "Montar pedido IA": { main: [[{ node: "Claude", type: "main", index: 0 }]] },
+    Claude: { main: [[{ node: "Ler resposta do Claude", type: "main", index: 0 }]] },
+    "Ler resposta do Claude": { main: [[{ node: destino, type: "main", index: 0 }]] },
+  };
+  return { nodes, connections };
+}
 
 /** Converte o *negrito* do WhatsApp para HTML do Telegram, escapando o resto. */
 const PARA_HTML = `const html = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\*([^*\\n]+)\\*/g, "<b>$1</b>");`;
@@ -121,6 +174,7 @@ for (const item of $input.all()) {
 return saida; // status de entrega (lido, entregue) não geram itens e o fluxo para aqui
 `;
 
+const iaWhats = ramoIA(330, 220, "Gravar no Supabase");
 const entrada = {
   name: "Casa - WhatsApp entrada",
   nodes: [
@@ -148,19 +202,21 @@ return [{ json: { resposta: ok ? String(q["hub.challenge"]) : "token inválido" 
     rpc(
       "processar_comando",
       "={{ JSON.stringify({ p_whatsapp: $json.de, p_wa_id: $json.wa_id, p_texto: $json.texto, p_acao: $json.acao }) }}",
-      [440, 220],
+      [1280, 220],
       { name: "Gravar no Supabase" },
     ),
-    naoVazio("resposta", "Tem resposta?", [660, 220]),
-    enviarWhatsApp("$json.para", "$json.resposta", [880, 200], "Responder no WhatsApp"),
+    naoVazio("resposta", "Tem resposta?", [1500, 220]),
+    enviarWhatsApp("$json.para", "$json.resposta", [1720, 200], "Responder no WhatsApp"),
+    ...iaWhats.nodes,
   ],
   connections: {
     "Verificação da Meta (GET)": { main: [[{ node: "Conferir token", type: "main", index: 0 }]] },
     "Conferir token": { main: [[{ node: "Devolver desafio", type: "main", index: 0 }]] },
     "Mensagem recebida (POST)": { main: [[{ node: "Interpretar", type: "main", index: 0 }]] },
-    Interpretar: { main: [[{ node: "Gravar no Supabase", type: "main", index: 0 }]] },
+    Interpretar: { main: [[{ node: "Precisa de IA?", type: "main", index: 0 }]] },
     "Gravar no Supabase": { main: [[{ node: "Tem resposta?", type: "main", index: 0 }]] },
     "Tem resposta?": { main: [[{ node: "Responder no WhatsApp", type: "main", index: 0 }], []] },
+    ...iaWhats.connections,
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
@@ -249,6 +305,7 @@ const acao = texto ? (/^\\/start\\b/.test(texto) ? { tipo: "ajuda" } : interpret
 return [{ json: { ...base, rota: "comando", texto, acao } }];
 `;
 
+const iaTelegram = ramoIA(660, 0, "Gravar no Supabase");
 const telegram = {
   name: "Casa - Telegram entrada",
   nodes: [
@@ -274,15 +331,15 @@ const telegram = {
         options: {},
       },
     },
-    rpc("vincular_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_telefone: $json.telefone }) }}", [660, -120], { name: "Ligar Telegram" }),
+    rpc("vincular_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_telefone: $json.telefone }) }}", [1500, -160], { name: "Ligar Telegram" }),
     rpc(
       "processar_telegram",
       "={{ JSON.stringify({ p_telegram_id: $json.chat_id, p_msg_id: $json.msg_id, p_texto: $json.texto, p_acao: $json.acao }) }}",
-      [660, 0],
+      [1500, 0],
       { name: "Gravar no Supabase" },
     ),
     {
-      id: id(), name: "Formatar", type: "n8n-nodes-base.code", typeVersion: 2, position: [880, 0],
+      id: id(), name: "Formatar", type: "n8n-nodes-base.code", typeVersion: 2, position: [1720, 0],
       parameters: {
         mode: "runOnceForEachItem",
         jsCode: `${PARA_HTML}
@@ -290,9 +347,10 @@ if (!$json.resposta) return null; // mensagem repetida: não responde
 return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.resposta), pedir_contato: !!$json.pedir_contato } };`,
       },
     },
-    naoVazio("pedir_contato", "Pedir contato?", [1100, 0]),
-    enviarTelegram("Responder com botão", [1320, -80], "={{ $json.chat_id }}", "={{ $json.texto }}", {}, true),
-    enviarTelegram("Responder", [1320, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
+    naoVazio("pedir_contato", "Pedir contato?", [1940, 0]),
+    enviarTelegram("Responder com botão", [2160, -80], "={{ $json.chat_id }}", "={{ $json.texto }}", {}, true),
+    enviarTelegram("Responder", [2160, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
+    ...iaTelegram.nodes,
   ],
   connections: {
     "Mensagem no Telegram": { main: [[{ node: "Interpretar", type: "main", index: 0 }]] },
@@ -300,7 +358,7 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
     Rota: {
       main: [
         [{ node: "Ligar Telegram", type: "main", index: 0 }],
-        [{ node: "Gravar no Supabase", type: "main", index: 0 }],
+        [{ node: "Precisa de IA?", type: "main", index: 0 }],
         [{ node: "Formatar", type: "main", index: 0 }],
       ],
     },
@@ -310,6 +368,7 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: html($json.
     "Pedir contato?": {
       main: [[{ node: "Responder com botão", type: "main", index: 0 }], [{ node: "Responder", type: "main", index: 0 }]],
     },
+    ...iaTelegram.connections,
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
