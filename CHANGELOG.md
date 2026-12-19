@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.12.0] — 2026-12-19
+
+### Alterado
+- **Visual novo, de livro-caixa.** Papel claro, tinta verde-escura e fios finos no lugar de cartões coloridos e gradientes; fonte Schibsted Grotesk; datas numa coluna à esquerda, valores alinhados à direita. Sem emojis na interface.
+- **Hoje** (antigo Painel) abre com a semana da casa: sete dias com o que vence e o que está marcado em cada um. Depois vêm o que precisa de atenção, agenda, próximas contas, aparelhos e listas.
+- Contas agrupadas pelo mês de vencimento, com totais; previsões aparecem apagadas, com “cerca de”, e não podem ser marcadas como pagas.
+- Barra de abas fixa no rodapé; tela de entrada sem gradiente.
+
+### Corrigido
+- **Contas mensais em cascata.** Pagar uma conta mensal criava a do mês seguinte já pagável, e cliques repetidos pagavam meses futuros. Agora a do mês seguinte nasce como previsão e só vira conta quando a conta real chega (migração `0011`).
+- **Comprovante.** PDF ou foto de comprovante só dá baixa se houver conta em aberto com o mesmo valor; a data do pagamento fica registrada.
+- Mandar a mesma conta duas vezes não duplica.
+
 ## [0.11.0] — 2026-12-19
 
 ### Adicionado

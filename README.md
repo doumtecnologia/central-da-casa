@@ -2,7 +2,7 @@
 
 **Uma central doméstica para organizar a casa a dois: listas, lembretes, contas e aparelhos, por mensagem (Telegram e WhatsApp), por um painel web e pela Alexa, com o Claude entendendo o jeito brasileiro de falar.** Tudo em infraestrutura própria, sem um app de terceiros guardando a rotina da família.
 
-[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; [comparativo](docs/comparativo.md) &nbsp;·&nbsp; versão 0.11.0 ([changelog](CHANGELOG.md))
+[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login &nbsp;·&nbsp; [todas as telas](docs/telas.md) &nbsp;·&nbsp; [comparativo](docs/comparativo.md) &nbsp;·&nbsp; versão 0.12.0 ([changelog](CHANGELOG.md))
 
 ![Telas do painel: entrada, início, listas e lembretes](docs/img/vitrine.png)
 
@@ -84,7 +84,7 @@ src/
   lib/               Supabase, datas em America/Sao_Paulo
 supabase/migrations/ esquema, RLS e funções (0001 base, 0002 WhatsApp, 0003 Alexa, 0004 Telegram,
                      0005 IA, 0006 resumo da manhã, 0007 casa conectada, 0008 comandos agendados,
-                     0009 contas e comandos do painel, 0010 arquivos)
+                     0009 contas e comandos do painel, 0010 arquivos, 0011 comprovantes)
 n8n/                 interpretador e camada de IA (com testes), gerador dos fluxos e os fluxos exportados
 docs/                arquitetura, produto, telas e decisões (docs/decisoes)
 ```
@@ -135,7 +135,7 @@ node --test n8n/interpretar.test.js
 
 ## Stack
 
-Next.js 16 · React 19 · Tailwind CSS 4 · Claude (Anthropic API) · Supabase (Postgres, Auth, RLS) · n8n · WhatsApp Cloud API · Home Assistant · Cloudflare Tunnel · Tailscale · Vercel · Resend
+Next.js 16 · React 19 · Tailwind CSS 4 · Schibsted Grotesk · Claude (Anthropic API) · Supabase (Postgres, Auth, RLS) · n8n · WhatsApp Cloud API · Home Assistant · Cloudflare Tunnel · Tailscale · Vercel · Resend
 
 ## Autor
 

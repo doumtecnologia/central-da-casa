@@ -55,7 +55,8 @@ export const contasDemo = () => [
   { id: "c2", descricao: "Conta de luz", categoria: "luz", valor: 231.4, vencimento: diaISO(0), recorrente: true, codigo: null, status: "aberta", paga_em: null },
   { id: "c3", descricao: "Conta de água", categoria: "agua", valor: 98.5, vencimento: diaISO(3), recorrente: true, codigo: null, status: "aberta", paga_em: null },
   { id: "c4", descricao: "Internet", categoria: "internet", valor: 119.9, vencimento: diaISO(9), recorrente: true, codigo: null, status: "aberta", paga_em: null },
-  { id: "c5", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(-6), recorrente: true, codigo: null, status: "paga", paga_em: new Date(Date.now() - 6 * 86_400_000).toISOString() },
+  { id: "c7", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(24), recorrente: true, codigo: null, status: "aberta", paga_em: null, prevista: true },
+  { id: "c5", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(-6), recorrente: true, codigo: null, status: "paga", paga_em: new Date(Date.now() - 6 * 86_400_000).toISOString(), comprovante_em: diaISO(-6) },
   { id: "c6", descricao: "Fatura do cartão", categoria: "cartao", valor: 1312.77, vencimento: diaISO(-4), recorrente: false, codigo: null, status: "paga", paga_em: new Date(Date.now() - 4 * 86_400_000).toISOString() },
 ];
 

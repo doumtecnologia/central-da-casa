@@ -1,28 +1,5 @@
-import {
-  AirVent,
-  Baby,
-  Check,
-  CircleAlert,
-  Droplets,
-  GraduationCap,
-  HeartPulse,
-  Home,
-  Lightbulb,
-  Plus,
-  Power,
-  PowerOff,
-  Receipt,
-  Repeat,
-  Tv,
-  Volume1,
-  Volume2,
-  Wallet,
-  Wifi,
-  CreditCard,
-  X,
-  type LucideIcon,
-} from "lucide-react";
-import { botao, campo, Cartao, Secao, Vazio } from "@/components";
+import { AirVent, Check, Lightbulb, Plus, Power, PowerOff, Repeat, Tv, Volume1, Volume2, X, type LucideIcon } from "lucide-react";
+import { botao, botaoSecundario, campo, Data, Linhas, Secao, Vazio } from "@/components";
 import { FUSO } from "@/lib/datas";
 
 type Acao = (dados: FormData) => void | Promise<void>;
@@ -36,7 +13,9 @@ export type Conta = {
   recorrente: boolean;
   codigo: string | null;
   status: string;
+  prevista?: boolean;
   paga_em?: string | null;
+  comprovante_em?: string | null;
 };
 export type Aparelho = { id: string; nome_alexa: string };
 export type ComandoRecente = { id: string; comando: string; status: string; criado_em: string };
@@ -45,6 +24,7 @@ export type ComandoRecente = { id: string; comando: string; status: string; cria
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const brl = (v: number | null | undefined) => (v == null ? "—" : moeda.format(v));
+const numero = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Hoje em Brasília, AAAA-MM-DD. */
 export function hojeISO(agora = new Date()) {
@@ -58,100 +38,98 @@ export function diasAte(vencimento: string, agora = new Date()) {
   return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(ha, hm - 1, hd)) / 86_400_000);
 }
 
-const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-function partesVenc(vencimento: string) {
-  const [a, m, d] = vencimento.split("-").map(Number);
-  const dt = new Date(Date.UTC(a, m - 1, d));
-  return { dia: String(d).padStart(2, "0"), mes: MESES[m - 1], semana: SEMANA[dt.getUTCDay()] };
-}
+const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 export function situacao(c: Conta, agora = new Date()) {
+  if (c.prevista) return { rotulo: "previsão, a conta ainda não chegou", tom: "apagado" as const };
   const n = diasAte(c.vencimento, agora);
-  if (n < 0) return { rotulo: n === -1 ? "atrasada · ontem" : `atrasada · ${-n} dias`, tom: "atrasada" as const };
-  if (n === 0) return { rotulo: "vence hoje", tom: "hoje" as const };
-  if (n === 1) return { rotulo: "amanhã", tom: "perto" as const };
-  if (n <= 3) return { rotulo: `em ${n} dias`, tom: "perto" as const };
-  const p = partesVenc(c.vencimento);
-  return { rotulo: `${p.semana}, ${p.dia}/${c.vencimento.slice(5, 7)}`, tom: "ok" as const };
+  if (n < -1) return { rotulo: `atrasada há ${-n} dias`, tom: "alerta" as const };
+  if (n === -1) return { rotulo: "atrasada desde ontem", tom: "alerta" as const };
+  if (n === 0) return { rotulo: "vence hoje", tom: "atencao" as const };
+  if (n === 1) return { rotulo: "vence amanhã", tom: "atencao" as const };
+  if (n <= 3) return { rotulo: `vence em ${n} dias`, tom: "atencao" as const };
+  return { rotulo: `vence em ${n} dias`, tom: "normal" as const };
 }
 
-const CATEGORIAS: Record<string, { icone: LucideIcon; cor: string; fundo: string; nome: string }> = {
-  luz: { icone: Lightbulb, cor: "text-amber-600 dark:text-amber-400", fundo: "bg-amber-500/14", nome: "Luz" },
-  agua: { icone: Droplets, cor: "text-sky-600 dark:text-sky-400", fundo: "bg-sky-500/12", nome: "Água" },
-  escola: { icone: GraduationCap, cor: "text-violet-600 dark:text-violet-400", fundo: "bg-violet-500/12", nome: "Escola" },
-  internet: { icone: Wifi, cor: "text-cyan-600 dark:text-cyan-400", fundo: "bg-cyan-500/12", nome: "Internet" },
-  cartao: { icone: CreditCard, cor: "text-rose-600 dark:text-rose-400", fundo: "bg-rose-500/12", nome: "Cartão" },
-  moradia: { icone: Home, cor: "text-orange-600 dark:text-orange-400", fundo: "bg-orange-500/12", nome: "Moradia" },
-  saude: { icone: HeartPulse, cor: "text-emerald-600 dark:text-emerald-400", fundo: "bg-emerald-500/12", nome: "Saúde" },
-  bebe: { icone: Baby, cor: "text-fuchsia-600 dark:text-fuchsia-400", fundo: "bg-fuchsia-500/12", nome: "Bebê" },
-  outros: { icone: Receipt, cor: "text-acento", fundo: "bg-acento-claro", nome: "Outros" },
-};
-export const estiloConta = (c: string) => CATEGORIAS[c] ?? CATEGORIAS.outros;
-
-const TOM = {
-  atrasada: "bg-red-500/12 text-red-600 dark:text-red-400",
-  hoje: "bg-alerta/15 text-alerta",
-  perto: "bg-amber-500/14 text-amber-700 dark:text-amber-400",
-  ok: "bg-cartao-2 text-suave",
+const NOME_CATEGORIA: Record<string, string> = {
+  luz: "energia",
+  agua: "água",
+  escola: "escola",
+  internet: "internet e telefone",
+  cartao: "cartão",
+  moradia: "moradia",
+  saude: "saúde",
+  outros: "outros",
 };
 
 export function resumoContas(contas: Conta[], agora = new Date()) {
   const abertas = contas.filter((c) => c.status === "aberta");
+  const reais = abertas.filter((c) => !c.prevista);
   const mes = hojeISO(agora).slice(0, 7);
-  const doMes = abertas.filter((c) => c.vencimento.slice(0, 7) <= mes);
   const pagasMes = contas.filter((c) => c.status === "paga" && (c.paga_em ?? "").slice(0, 7) === mes);
   return {
     abertas,
-    aPagarMes: doMes.reduce((t, c) => t + (c.valor ?? 0), 0),
+    reais,
+    aPagarMes: abertas.filter((c) => c.vencimento.slice(0, 7) <= mes).reduce((t, c) => t + (c.valor ?? 0), 0),
     pagoMes: pagasMes.reduce((t, c) => t + (c.valor ?? 0), 0),
-    atrasadas: abertas.filter((c) => diasAte(c.vencimento, agora) < 0).length,
-    urgentes: abertas.filter((c) => diasAte(c.vencimento, agora) <= 3),
+    atrasadas: reais.filter((c) => diasAte(c.vencimento, agora) < 0),
+    urgentes: reais.filter((c) => diasAte(c.vencimento, agora) <= 3),
   };
 }
+
+const COR_TOM = { alerta: "text-alerta", atencao: "text-atencao", normal: "text-suave", apagado: "text-suave" };
 
 /* ───────────────────────── Contas ───────────────────────── */
 
 export function LinhaConta({ c, pagar, cancelar }: { c: Conta; pagar?: Acao; cancelar?: Acao }) {
-  const { icone: Icone, cor, fundo } = estiloConta(c.categoria);
   const s = situacao(c);
+  const paga = c.status === "paga";
   return (
-    <li className="rounded-[20px] p-3 transition hover:bg-cartao-2">
-      <div className="flex items-center gap-3">
-        <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${fundo} ${cor}`}>
-          <Icone className="size-5" strokeWidth={2.2} />
-        </span>
+    <li className={`py-3 ${c.prevista ? "opacity-75" : ""}`}>
+      <div className="flex items-start gap-3">
+        <Data quando={c.vencimento} tom={paga ? "apagado" : s.tom} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold leading-tight">{c.descricao}</p>
-          <p className="mt-1 flex items-center gap-1.5 text-[13px]">
-            <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${TOM[s.tom]}`}>{s.rotulo}</span>
-            {c.recorrente && <Repeat className="size-3.5 shrink-0 text-suave" aria-label="todo mês" />}
+          <p className="flex items-center gap-1.5 font-semibold leading-snug">
+            <span className="truncate">{c.descricao}</span>
+            {c.recorrente && <Repeat className="size-3.5 shrink-0 text-suave" aria-label="Todo mês" />}
+          </p>
+          <p className={`mt-0.5 text-[13px] ${paga ? "text-suave" : COR_TOM[s.tom]}`}>
+            {paga
+              ? c.comprovante_em
+                ? `paga em ${c.comprovante_em.slice(8, 10)}/${c.comprovante_em.slice(5, 7)}, comprovante conferido`
+                : "paga"
+              : c.prevista
+                ? s.rotulo
+                : `${s.rotulo}, ${NOME_CATEGORIA[c.categoria] ?? "outros"}`}
           </p>
         </div>
-        <p className="shrink-0 text-right text-[15px] font-extrabold tabular-nums">{brl(c.valor)}</p>
+        <p className={`shrink-0 text-right text-[15px] font-semibold ${paga ? "text-suave" : ""}`}>
+          {c.prevista && c.valor != null && <span className="mr-1 text-[12px] font-normal text-suave">cerca de</span>}
+          {c.valor == null ? "—" : numero.format(c.valor)}
+        </p>
       </div>
-      {(pagar || cancelar || c.codigo) && (
-        <div className="mt-2 flex items-center gap-2 pl-14">
+      {!paga && (pagar || cancelar || c.codigo) && (
+        <div className="mt-2 flex items-center gap-2 pl-12">
           {c.codigo && (
-            <details className="min-w-0 flex-1 text-[12px]">
-              <summary className="cursor-pointer select-none font-semibold text-acento">Código para pagar</summary>
-              <p className="mt-1 select-all break-all rounded-xl bg-cartao-2 p-2 font-mono text-[11px] text-tinta">{c.codigo}</p>
+            <details className="min-w-0 flex-1 text-[13px]">
+              <summary className="cursor-pointer select-none font-medium text-acento">Código para pagar</summary>
+              <p className="mt-1.5 select-all break-all rounded-md border border-borda bg-cartao-2 p-2 text-[12px] leading-relaxed">{c.codigo}</p>
             </details>
           )}
           <div className="ml-auto flex items-center gap-1">
             {cancelar && (
               <form action={cancelar}>
                 <input type="hidden" name="id" value={c.id} />
-                <button aria-label={`Remover ${c.descricao}`} className="flex size-8 items-center justify-center rounded-full text-suave transition hover:bg-red-500/10 hover:text-red-500">
+                <button aria-label={`Remover ${c.descricao}`} className="flex size-8 items-center justify-center rounded-md text-suave transition hover:text-alerta">
                   <X className="size-4" />
                 </button>
               </form>
             )}
-            {pagar && (
+            {pagar && !c.prevista && (
               <form action={pagar}>
                 <input type="hidden" name="id" value={c.id} />
-                <button className="inline-flex items-center gap-1.5 rounded-full border border-borda px-3 py-1.5 text-[13px] font-semibold text-suave transition hover:border-ok hover:bg-ok/10 hover:text-ok">
-                  <Check className="size-3.5" strokeWidth={3} /> Paguei
+                <button className={botaoSecundario}>
+                  <Check className="size-3.5" strokeWidth={2.6} /> Marcar como paga
                 </button>
               </form>
             )}
@@ -162,92 +140,89 @@ export function LinhaConta({ c, pagar, cancelar }: { c: Conta; pagar?: Acao; can
   );
 }
 
+export function Totais({ itens }: { itens: { rotulo: string; valor: string; tom?: string }[] }) {
+  return (
+    <dl className="grid grid-cols-3 border-y border-borda">
+      {itens.map((i, n) => (
+        <div key={i.rotulo} className={`py-3 ${n ? "border-l border-borda pl-3" : ""}`}>
+          <dt className="text-[12px] text-suave">{i.rotulo}</dt>
+          <dd className={`mt-0.5 text-[17px] font-semibold ${i.tom ?? ""}`}>{i.valor}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function TelaContas({ contas, acoes }: { contas: Conta[]; acoes: { criarConta: Acao; pagarConta: Acao; cancelarConta: Acao } }) {
   const r = resumoContas(contas);
-  const pagas = contas.filter((c) => c.status === "paga").slice(0, 6);
+  const pagas = contas.filter((c) => c.status === "paga").slice(0, 8);
+  const porMes = new Map<string, Conta[]>();
+  for (const c of r.abertas) {
+    const k = c.vencimento.slice(0, 7);
+    porMes.set(k, [...(porMes.get(k) ?? []), c]);
+  }
 
   return (
-    <div className="space-y-8">
-      <div className="gradiente-casa relative overflow-hidden rounded-[32px] p-6 text-white shadow-[0_24px_48px_-20px] shadow-acento/70">
-        <div className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10 blur-2xl" />
-        <span className="relative inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-xs font-semibold backdrop-blur">
-          <Wallet className="size-3.5" /> Contas da casa
-        </span>
-        <p className="relative mt-5 text-sm font-medium text-white/80">A pagar até o fim do mês</p>
-        <p className="relative text-4xl font-extrabold tracking-tight tabular-nums">{brl(r.aPagarMes)}</p>
-        <div className="relative mt-5 flex gap-6 border-t border-white/20 pt-4 text-sm">
-          <div>
-            <p className="text-xl font-extrabold tabular-nums">{brl(r.pagoMes)}</p>
-            <p className="text-white/75">pago no mês</p>
-          </div>
-          <div>
-            <p className="text-xl font-extrabold">{r.abertas.length}</p>
-            <p className="text-white/75">em aberto</p>
-          </div>
-          {r.atrasadas > 0 && (
-            <div>
-              <p className="flex items-center gap-1 text-xl font-extrabold">
-                <CircleAlert className="size-5" /> {r.atrasadas}
-              </p>
-              <p className="text-white/75">{r.atrasadas === 1 ? "atrasada" : "atrasadas"}</p>
-            </div>
-          )}
+    <div className="space-y-9">
+      <div>
+        <p className="text-[13px] text-suave">A pagar até o fim do mês</p>
+        <p className="mt-1 text-[40px] font-semibold leading-none tracking-tight">{brl(r.aPagarMes)}</p>
+        <div className="mt-5">
+          <Totais
+            itens={[
+              { rotulo: "Pago no mês", valor: brl(r.pagoMes) },
+              { rotulo: "Em aberto", valor: String(r.reais.length) },
+              { rotulo: "Atrasadas", valor: String(r.atrasadas.length), tom: r.atrasadas.length ? "text-alerta" : "" },
+            ]}
+          />
         </div>
       </div>
 
-      <Secao titulo="Em aberto">
-        {r.abertas.length ? (
-          <Cartao className="p-2">
-            <ul>
-              {r.abertas.map((c) => (
+      {r.abertas.length ? (
+        [...porMes.entries()].map(([mes, lista]) => (
+          <Secao
+            key={mes}
+            titulo={`Vencem em ${MESES_LONGOS[Number(mes.slice(5, 7)) - 1]}`}
+            acao={<span className="text-[13px] text-suave">{brl(lista.reduce((t, c) => t + (c.valor ?? 0), 0))}</span>}
+          >
+            <Linhas>
+              {lista.map((c) => (
                 <LinhaConta key={c.id} c={c} pagar={acoes.pagarConta} cancelar={acoes.cancelarConta} />
               ))}
-            </ul>
-          </Cartao>
-        ) : (
-          <Cartao>
-            <Vazio icone={Wallet}>Nenhuma conta em aberto. Tudo pago ✨</Vazio>
-          </Cartao>
-        )}
-      </Secao>
+            </Linhas>
+          </Secao>
+        ))
+      ) : (
+        <Secao titulo="Em aberto">
+          <Vazio>Nenhuma conta em aberto.</Vazio>
+        </Secao>
+      )}
 
-      <Cartao>
-        <div className="mb-4 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-acento-claro text-acento">
-            <Plus className="size-5" />
-          </span>
-          <div>
-            <h2 className="text-lg font-extrabold tracking-tight">Nova conta</h2>
-            <p className="text-[13px] text-suave">Ou mande no bot: “conta de luz 230 vence dia 25”.</p>
+      <Secao titulo="Anotar uma conta">
+        <p className="mt-3 text-[13px] text-suave">Pelo bot também dá: mande o PDF ou a foto do boleto, ou escreva “conta de luz 230 vence dia 25”.</p>
+        <form action={acoes.criarConta} className="mt-4 space-y-3">
+          <input name="descricao" required placeholder="Conta de luz, boleto da escola…" aria-label="Descrição" className={campo} />
+          <div className="grid grid-cols-2 gap-3">
+            <input name="valor" inputMode="decimal" placeholder="Valor em R$" aria-label="Valor" className={campo} />
+            <input name="vencimento" type="date" required aria-label="Vencimento" className={campo} />
           </div>
-        </div>
-        <form action={acoes.criarConta} className="space-y-3">
-          <input name="descricao" required placeholder="Ex.: Conta de luz, Boleto da escola" className={campo} />
-          <div className="grid grid-cols-2 gap-2">
-            <input name="valor" inputMode="decimal" placeholder="Valor (R$)" className={campo} />
-            <input name="vencimento" type="date" required className={campo} />
-          </div>
-          <input name="codigo" placeholder="Código de barras ou Pix (opcional)" className={campo} />
-          <label className="flex cursor-pointer items-center gap-2 px-1 text-sm font-medium text-suave">
+          <input name="codigo" placeholder="Linha digitável ou Pix copia e cola (opcional)" aria-label="Código para pagar" className={campo} />
+          <label className="flex cursor-pointer items-center gap-2 text-[14px]">
             <input type="checkbox" name="recorrente" value="true" className="size-4 accent-[var(--acento)]" /> Vence todo mês
           </label>
           <button className={`${botao} w-full`}>
-            <Receipt className="size-4" /> Anotar conta
+            <Plus className="size-4" /> Anotar conta
           </button>
         </form>
-      </Cartao>
+      </Secao>
 
       {pagas.length > 0 && (
-        <Secao titulo="Pagas">
-          <ul className="space-y-2">
+        <Secao titulo="Pagas recentemente">
+          <Linhas>
             {pagas.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 px-1 text-sm">
-                <Check className="size-4 shrink-0 text-ok" strokeWidth={3} />
-                <span className="min-w-0 flex-1 truncate">{c.descricao}</span>
-                <span className="shrink-0 font-semibold tabular-nums text-suave">{brl(c.valor)}</span>
-              </li>
+              <LinhaConta key={c.id} c={c} />
             ))}
-          </ul>
+          </Linhas>
         </Secao>
       )}
     </div>
@@ -265,7 +240,7 @@ function tipoAparelho(nome: string) {
 }
 
 function IconeAparelho({ nome }: { nome: string }) {
-  const props = { className: "size-5", strokeWidth: 2.2 };
+  const props = { className: "size-5", strokeWidth: 1.8 };
   switch (tipoAparelho(nome)) {
     case "ar":
       return <AirVent {...props} />;
@@ -278,34 +253,31 @@ function IconeAparelho({ nome }: { nome: string }) {
   }
 }
 
-const nomeBonito = (n: string) => (n.length <= 3 ? n.toUpperCase() : n.charAt(0).toUpperCase() + n.slice(1));
+const NOME_APARELHO: Record<string, string> = { ar: "Ar", tv: "TV" };
+const nomeAparelho = (n: string) => NOME_APARELHO[n.toLowerCase()] ?? n.charAt(0).toUpperCase() + n.slice(1);
 
 function BotaoComando({
   comandar,
   comando,
   rotulo,
-  icone: IconeB,
-  forte = false,
-  soIcone = false,
+  icone: Icone,
+  principal = false,
 }: {
   comandar: Acao;
   comando: string;
   rotulo: string;
   icone: LucideIcon;
-  forte?: boolean;
-  soIcone?: boolean;
+  principal?: boolean;
 }) {
   return (
-    <form action={comandar} className="contents">
+    <form action={comandar}>
       <input type="hidden" name="comando" value={comando} />
       <button
-        aria-label={soIcone ? rotulo : undefined}
-        title={rotulo}
-        className={`flex flex-1 items-center justify-center gap-1.5 rounded-2xl px-3 py-2.5 text-sm font-semibold transition active:scale-[0.97] ${
-          forte ? "bg-acento text-white hover:bg-acento-forte" : "bg-cartao-2 text-tinta hover:bg-borda"
+        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-semibold transition active:translate-y-px ${
+          principal ? "bg-acento text-white hover:bg-acento-forte dark:text-fundo" : "border border-borda bg-cartao text-tinta hover:border-tinta/40"
         }`}
       >
-        <IconeB className="size-4" /> {!soIcone && rotulo}
+        <Icone className="size-4" strokeWidth={2} /> {rotulo}
       </button>
     </form>
   );
@@ -315,67 +287,60 @@ export function BotoesAparelho({ a, comandar, compacto = false }: { a: Aparelho;
   const tipo = tipoAparelho(a.nome_alexa);
   const artigo = tipo === "tv" || tipo === "luz" ? "a" : "o";
   return (
-    <div className={`rounded-[26px] border border-borda bg-cartao ${compacto ? "p-4" : "p-5"}`}>
+    <li className="py-3">
       <div className="flex items-center gap-3">
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-acento-claro text-acento">
+        <span className="flex w-9 shrink-0 text-suave">
           <IconeAparelho nome={a.nome_alexa} />
         </span>
-        <div>
-          <p className="font-bold">{nomeBonito(a.nome_alexa)}</p>
-          {!compacto && <p className="text-[12px] text-suave">pela Alexa</p>}
+        <p className="min-w-0 flex-1 truncate font-semibold">{nomeAparelho(a.nome_alexa)}</p>
+        <div className="flex gap-2">
+          <BotaoComando comandar={comandar} comando={`liga ${artigo} ${a.nome_alexa}`} rotulo="Ligar" icone={Power} principal />
+          <BotaoComando comandar={comandar} comando={`desliga ${artigo} ${a.nome_alexa}`} rotulo="Desligar" icone={PowerOff} />
         </div>
       </div>
-      <div className="mt-4 flex gap-2">
-        <BotaoComando comandar={comandar} comando={`liga ${artigo} ${a.nome_alexa}`} rotulo="Ligar" icone={Power} forte soIcone={compacto} />
-        <BotaoComando comandar={comandar} comando={`desliga ${artigo} ${a.nome_alexa}`} rotulo="Desligar" icone={PowerOff} soIcone={compacto} />
-      </div>
       {tipo === "tv" && !compacto && (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex justify-end gap-2">
           <BotaoComando comandar={comandar} comando="abaixa o volume da tv" rotulo="Volume −" icone={Volume1} />
           <BotaoComando comandar={comandar} comando="aumenta o volume da tv" rotulo="Volume +" icone={Volume2} />
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
 export function TelaCasa({ aparelhos, recentes, comandar }: { aparelhos: Aparelho[]; recentes: ComandoRecente[]; comandar: Acao }) {
+  const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
   return (
-    <div className="space-y-8">
-      <Secao titulo="Aparelhos">
+    <div className="space-y-9">
+      <Secao titulo="Aparelhos" acao={<span className="text-[13px] text-suave">pela Alexa da sala</span>}>
         {aparelhos.length ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <Linhas>
             {aparelhos.map((a) => (
               <BotoesAparelho key={a.id} a={a} comandar={comandar} />
             ))}
-          </div>
+          </Linhas>
         ) : (
-          <Cartao>
-            <Vazio icone={Power}>Nenhum aparelho cadastrado ainda.</Vazio>
-          </Cartao>
+          <Vazio>Nenhum aparelho cadastrado.</Vazio>
         )}
       </Secao>
 
-      <Cartao className="bg-cartao-2">
-        <p className="text-sm font-bold">Também pelo bot, com hora</p>
-        <p className="mt-1 text-sm leading-relaxed text-suave">
-          “liga o ar às 22h”, “desliga a TV daqui 1 hora”, “liga o ar todo dia às 18h”. Os agendados aparecem em Lembretes com 🏠.
+      <Secao titulo="Com hora marcada">
+        <p className="mt-3 text-[14px] leading-relaxed text-suave">
+          Pelo bot: “liga o ar às 22h”, “desliga a TV daqui 1 hora”, “liga o ar todo dia às 18h”. Os horários marcados aparecem em Lembretes.
         </p>
-      </Cartao>
+      </Secao>
 
       {recentes.length > 0 && (
         <Secao titulo="Últimos comandos">
-          <ul className="space-y-2">
+          <Linhas>
             {recentes.map((c) => (
-              <li key={c.id} className="flex items-center gap-3 px-1 text-sm">
-                {c.status === "enviado" ? <Check className="size-4 shrink-0 text-ok" strokeWidth={3} /> : <Power className="size-4 shrink-0 text-suave" />}
-                <span className="min-w-0 flex-1 truncate">{c.comando}</span>
-                <span className="shrink-0 text-xs text-suave">
-                  {new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" }).format(new Date(c.criado_em))}
-                </span>
+              <li key={c.id} className="flex items-center gap-3 py-2.5 text-[14px]">
+                <span className="w-9 shrink-0 text-[13px] text-suave">{hora.format(new Date(c.criado_em))}</span>
+                <span className="min-w-0 flex-1 truncate first-letter:uppercase">{c.comando}</span>
+                <span className={`text-[12px] ${c.status === "enviado" ? "text-ok" : "text-suave"}`}>{c.status === "enviado" ? "enviado" : "na fila"}</span>
               </li>
             ))}
-          </ul>
+          </Linhas>
         </Secao>
       )}
     </div>

@@ -1,23 +1,9 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Bell,
-  CalendarClock,
-  Check,
-  CheckCheck,
-  LogOut,
-  MessageCircle,
-  Plus,
-  Repeat,
-  Sparkles,
-  Trash2,
-  TriangleAlert,
-  X,
-} from "lucide-react";
-import { Avatar, botao, botaoFantasma, campo, Cartao, estiloLista, SeloData, Secao, Vazio } from "@/components";
-import { hojePorExtenso, partesData, ROTULO_RECORRENCIA, saudacao } from "@/lib/datas";
+import { Bell, Check, LogOut, Plus, Repeat, Trash2, X } from "lucide-react";
+import { Avatar, botao, botaoFantasma, campo, campoBase, Data, estiloLista, Linhas, LinkSecao, Secao, Vazio } from "@/components";
+import { FUSO, partesData, ROTULO_RECORRENCIA, saudacao } from "@/lib/datas";
 import { Nav } from "@/ui/nav";
-import { BotoesAparelho, brl, LinhaConta, resumoContas, type Aparelho, type Conta } from "@/ui/telas-casa";
+import { BotoesAparelho, brl, diasAte, hojeISO, LinhaConta, resumoContas, type Aparelho, type Conta } from "@/ui/telas-casa";
 
 type Acao = (dados: FormData) => void | Promise<void>;
 
@@ -26,38 +12,26 @@ export type ResumoLista = { id: string; nome: string; abertos: number };
 export type Item = { id: string; texto: string; quantidade: string | null; feito: boolean };
 export type MembroSimples = { id: string; nome: string };
 
+const dataCabecalho = new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, weekday: "long", day: "numeric", month: "long" });
+
 /* ───────────────────────── Moldura ───────────────────────── */
 
-export function Moldura({
-  nome,
-  base,
-  sair,
-  aviso,
-  children,
-}: {
-  nome: string;
-  base: string;
-  sair: Acao;
-  aviso?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+export function Moldura({ nome, base, sair, aviso, children }: { nome: string; base: string; sair: Acao; aviso?: React.ReactNode; children: React.ReactNode }) {
+  const hoje = dataCabecalho.format(new Date());
   return (
-    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pb-32 pt-[max(env(safe-area-inset-top),1.5rem)]">
+    <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-5 pb-28 pt-[max(env(safe-area-inset-top),1.25rem)]">
       {aviso}
-      <header className="mb-7 flex items-center justify-between gap-4">
+      <header className="mb-8 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-suave">{hojePorExtenso()}</p>
-          <h1 className="truncate text-[28px] font-extrabold leading-tight tracking-tight">
+          <p className="text-[13px] text-suave first-letter:uppercase">{hoje}</p>
+          <h1 className="mt-0.5 truncate text-[26px] font-bold leading-tight tracking-tight">
             {saudacao()}, {nome.split(" ")[0]}
           </h1>
         </div>
-        <div className="flex items-center gap-2">
-          <Avatar nome={nome} tamanho="size-11" />
+        <div className="flex items-center gap-1">
+          <Avatar nome={nome} />
           <form action={sair}>
-            <button
-              aria-label="Sair"
-              className="flex size-11 items-center justify-center rounded-full border border-borda bg-cartao text-suave transition hover:text-tinta"
-            >
+            <button aria-label="Sair" className="flex size-9 items-center justify-center rounded-md text-suave transition hover:text-tinta">
               <LogOut className="size-[18px]" />
             </button>
           </form>
@@ -69,7 +43,58 @@ export function Moldura({
   );
 }
 
-/* ───────────────────────── Início ───────────────────────── */
+/* ───────────────────────── Hoje (painel da casa) ───────────────────────── */
+
+const DIA_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+/** A semana da casa: sete dias a partir de hoje, com o que vence e o que está marcado em cada um. */
+function Semana({ lembretes, contas, base }: { lembretes: Lembrete[]; contas: Conta[]; base: string }) {
+  const hoje = hojeISO();
+  const [a, m, d] = hoje.split("-").map(Number);
+  const dias = Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(Date.UTC(a, m - 1, d + i));
+    const iso = dt.toISOString().slice(0, 10);
+    const doDia = contas.filter((c) => c.status === "aberta" && !c.prevista && (i === 0 ? diasAte(c.vencimento) <= 0 : c.vencimento === iso));
+    const marcados = lembretes.filter((l) => hojeISO(new Date(l.quando)) === iso).length;
+    return {
+      iso,
+      semana: DIA_SEMANA[dt.getUTCDay()],
+      dia: dt.getUTCDate(),
+      valor: doDia.reduce((t, c) => t + (c.valor ?? 0), 0),
+      contas: doDia.length,
+      atrasada: i === 0 && doDia.some((c) => diasAte(c.vencimento) < 0),
+      marcados,
+    };
+  });
+  const compacto = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+
+  return (
+    <section aria-label="Próximos sete dias" className="sem-barra -mx-5 overflow-x-auto px-5">
+      <ol className="grid min-w-[340px] grid-cols-7 border-y border-tinta/80">
+        {dias.map((x, i) => (
+          <li key={x.iso} className={`flex flex-col px-1.5 py-2.5 ${i ? "border-l border-borda" : "bg-acento text-white dark:text-fundo"}`}>
+            <span className={`text-[11px] ${i ? "text-suave" : "opacity-75"}`}>{i ? x.semana : "hoje"}</span>
+            <span className="text-[20px] font-semibold leading-tight">{x.dia}</span>
+            <Link href={`${base}/contas`} className="mt-2 min-h-[30px] text-[11px] leading-tight">
+              {x.contas > 0 && (
+                <span className={`block font-semibold ${i ? "text-atencao" : ""}`}>
+                  {compacto.format(x.valor)}
+                </span>
+              )}
+              {x.marcados > 0 && (
+                <span className={`mt-1 flex gap-0.5 ${i ? "text-suave" : "opacity-75"}`} aria-label={`${x.marcados} ${x.marcados === 1 ? "lembrete" : "lembretes"}`}>
+                  {Array.from({ length: Math.min(x.marcados, 4) }, (_, k) => (
+                    <span key={k} className="size-1.5 rounded-full bg-current" />
+                  ))}
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 export function TelaInicio({
   base,
@@ -86,179 +111,109 @@ export function TelaInicio({
   aparelhos?: Aparelho[];
   acoes?: { pagarConta: Acao; comandar: Acao };
 }) {
-  const [proximo, ...demais] = lembretes;
-  const pendentes = listas.reduce((t, l) => t + l.abertos, 0);
   const rc = resumoContas(contas);
-  const destaqueContas = (rc.urgentes.length ? rc.urgentes : rc.abertas).slice(0, 3);
+  const atencao = rc.urgentes;
+  const proximasContas = rc.reais.filter((c) => !atencao.includes(c)).slice(0, 3);
 
   return (
-    <div className="space-y-8">
-      {/* Destaque: o próximo lembrete */}
-      <Link
-        href={`${base}/lembretes`}
-        className="gradiente-casa relative block overflow-hidden rounded-[32px] p-6 text-white shadow-[0_24px_48px_-20px] shadow-acento/70 transition active:scale-[0.99]"
-      >
-        <div className="absolute -right-10 -top-10 size-40 rounded-full bg-white/10 blur-2xl" />
-        <div className="relative flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/18 px-3 py-1 text-xs font-semibold backdrop-blur">
-            <CalendarClock className="size-3.5" /> Próximo
-          </span>
-          <ArrowUpRight className="size-5 opacity-80" />
-        </div>
-        {proximo ? (
-          <>
-            <p className="relative mt-6 text-2xl font-extrabold leading-snug tracking-tight">{proximo.texto}</p>
-            <p className="relative mt-2 text-sm font-medium text-white/85">
-              {partesData(proximo.quando).relativo} às {partesData(proximo.quando).hora}
-              {proximo.recorrencia && ` · ${ROTULO_RECORRENCIA[proximo.recorrencia] ?? proximo.recorrencia}`}
-            </p>
-          </>
-        ) : (
-          <p className="relative mt-6 text-2xl font-extrabold tracking-tight">Tudo em dia por aqui ✨</p>
-        )}
-        <div className="relative mt-6 flex gap-6 border-t border-white/20 pt-4 text-sm">
-          <div>
-            <p className="text-2xl font-extrabold">{lembretes.length}</p>
-            <p className="text-white/75">lembretes</p>
-          </div>
-          <div>
-            <p className="text-2xl font-extrabold">{pendentes}</p>
-            <p className="text-white/75">itens nas listas</p>
-          </div>
-          <div>
-            <p className="text-2xl font-extrabold tabular-nums">{rc.abertas.length}</p>
-            <p className="text-white/75">contas abertas</p>
-          </div>
-        </div>
-      </Link>
+    <div className="space-y-9">
+      <Semana lembretes={lembretes} contas={contas} base={base} />
 
-      <Secao
-        titulo="Contas"
-        acao={
-          <Link href={`${base}/contas`} className="text-sm font-semibold text-acento">
-            {rc.aPagarMes > 0 ? `${brl(rc.aPagarMes)} no mês` : "Ver todas"}
-          </Link>
-        }
-      >
-        {destaqueContas.length ? (
-          <Cartao className="p-2">
-            <ul>
-              {destaqueContas.map((c) => (
-                <LinhaConta key={c.id} c={c} pagar={acoes?.pagarConta} />
-              ))}
-            </ul>
-          </Cartao>
+      {atencao.length > 0 && (
+        <Secao titulo="Precisa de atenção" acao={<span className="text-[13px] text-suave">{brl(atencao.reduce((t, c) => t + (c.valor ?? 0), 0))}</span>}>
+          <Linhas>
+            {atencao.map((c) => (
+              <LinhaConta key={c.id} c={c} pagar={acoes?.pagarConta} />
+            ))}
+          </Linhas>
+        </Secao>
+      )}
+
+      <Secao titulo="Agenda" acao={<LinkSecao href={`${base}/lembretes`}>Lembretes</LinkSecao>}>
+        {lembretes.length ? (
+          <Linhas>
+            {lembretes.slice(0, 5).map((l) => (
+              <LinhaLembrete key={l.id} l={l} />
+            ))}
+          </Linhas>
         ) : (
-          <Cartao>
-            <Vazio icone={CheckCheck}>Nenhuma conta em aberto.</Vazio>
-          </Cartao>
+          <Vazio>Nada marcado para os próximos dias.</Vazio>
+        )}
+      </Secao>
+
+      <Secao titulo="Próximas contas" acao={<LinkSecao href={`${base}/contas`}>{rc.aPagarMes > 0 ? `${brl(rc.aPagarMes)} no mês` : "Contas"}</LinkSecao>}>
+        {proximasContas.length ? (
+          <Linhas>
+            {proximasContas.map((c) => (
+              <LinhaConta key={c.id} c={c} />
+            ))}
+          </Linhas>
+        ) : (
+          <Vazio>{atencao.length ? "Nenhuma outra conta em aberto." : "Nenhuma conta em aberto."}</Vazio>
         )}
       </Secao>
 
       {aparelhos.length > 0 && acoes && (
-        <Secao
-          titulo="Casa"
-          acao={
-            <Link href={`${base}/casa`} className="text-sm font-semibold text-acento">
-              Aparelhos
-            </Link>
-          }
-        >
-          <div className="grid grid-cols-2 gap-3">
-            {aparelhos.slice(0, 4).map((a) => (
+        <Secao titulo="Casa" acao={<LinkSecao href={`${base}/casa`}>Aparelhos</LinkSecao>}>
+          <Linhas>
+            {aparelhos.slice(0, 3).map((a) => (
               <BotoesAparelho key={a.id} a={a} comandar={acoes.comandar} compacto />
             ))}
-          </div>
+          </Linhas>
         </Secao>
       )}
 
-      <Secao
-        titulo="Listas"
-        acao={
-          <Link href={`${base}/listas`} className="text-sm font-semibold text-acento">
-            Ver todas
-          </Link>
-        }
-      >
-        <div className="grid grid-cols-3 gap-3">
+      <Secao titulo="Listas" acao={<LinkSecao href={`${base}/listas`}>Abrir</LinkSecao>}>
+        <Linhas>
           {listas.map((lista) => {
-            const { icone: Icone, cor, fundo } = estiloLista(lista.nome);
+            const { icone: Icone } = estiloLista(lista.nome);
             return (
-              <Link
-                key={lista.id}
-                href={`${base}/listas?l=${lista.id}`}
-                className="flex min-w-0 flex-col rounded-[26px] border border-borda bg-cartao p-4 transition hover:border-acento/40 active:scale-[0.98]"
-              >
-                <span className={`flex size-11 items-center justify-center rounded-2xl ${fundo} ${cor}`}>
-                  <Icone className="size-5" strokeWidth={2.2} />
-                </span>
-                <p className="mt-5 text-3xl font-extrabold tracking-tight">{lista.abertos}</p>
-                <p className="truncate text-sm font-medium text-suave">{lista.nome}</p>
-              </Link>
+              <li key={lista.id}>
+                <Link href={`${base}/listas?l=${lista.id}`} className="flex items-center gap-3 py-3 transition hover:text-acento">
+                  <span className="flex w-9 shrink-0 text-suave">
+                    <Icone className="size-5" strokeWidth={1.8} />
+                  </span>
+                  <span className="flex-1 font-semibold">{lista.nome}</span>
+                  <span className="text-[14px] text-suave">{lista.abertos ? `${lista.abertos} ${lista.abertos === 1 ? "item" : "itens"}` : "completa"}</span>
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </Linhas>
       </Secao>
 
-      <Secao titulo="Agenda">
-        {demais.length ? (
-          <Cartao className="p-2">
-            <ul>
-              {demais.map((l) => (
-                <LinhaLembrete key={l.id} l={l} />
-              ))}
-            </ul>
-          </Cartao>
-        ) : (
-          <Cartao>
-            <Vazio icone={CalendarClock}>Nada mais na agenda.</Vazio>
-          </Cartao>
-        )}
-      </Secao>
-
-      <a
-        href="https://t.me/centralcasa_melo_bot"
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-start gap-4 rounded-[28px] border border-sky-500/25 bg-sky-500/8 p-5 transition hover:border-sky-500/50"
-      >
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#229ed9] text-white">
-          <MessageCircle className="size-5" strokeWidth={2.4} />
-        </span>
-        <div className="text-sm">
-          <p className="font-bold">Fale com a casa pelo Telegram</p>
-          <p className="mt-1 leading-relaxed text-suave">
-            Escreva do seu jeito: “põe leite na lista”, “semana que vem preciso renovar a CNH”, “o que é DDA?”. Tudo aparece aqui.
-          </p>
-        </div>
-      </a>
+      <p className="border-t border-borda pt-4 text-[13px] leading-relaxed text-suave">
+        Tudo aqui também funciona pelo{" "}
+        <a href="https://t.me/centralcasa_melo_bot" target="_blank" rel="noreferrer" className="font-medium text-acento underline underline-offset-4">
+          bot no Telegram
+        </a>
+        : “põe leite na lista”, “conta de luz 230 vence dia 25”, “liga o ar às 22h”.
+      </p>
     </div>
   );
 }
 
 function LinhaLembrete({ l, extra, nomes }: { l: Lembrete; extra?: React.ReactNode; nomes?: string[] }) {
   const p = partesData(l.quando);
+  const daCasa = l.texto.startsWith("🏠");
   return (
-    <li className="flex items-center gap-3 rounded-[20px] p-3 transition hover:bg-cartao-2">
-      <SeloData iso={l.quando} />
+    <li className="flex items-start gap-3 py-3">
+      <Data quando={l.quando} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{l.texto}</p>
-        <p className="mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[13px] text-suave">
-          {p.relativo}, {p.hora}
+        <p className="font-semibold leading-snug">{l.texto.replace(/^🏠\s*/, "")}</p>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-suave">
+          <span>
+            {p.relativo}, {p.hora}
+          </span>
+          {daCasa && <span>pela Alexa</span>}
           {l.recorrencia && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-acento-claro px-2 py-0.5 text-[11px] font-semibold text-acento">
+            <span className="inline-flex items-center gap-1">
               <Repeat className="size-3" /> {ROTULO_RECORRENCIA[l.recorrencia] ?? l.recorrencia}
             </span>
           )}
+          {nomes && nomes.length > 0 && <span>para {nomes.join(" e ")}</span>}
         </p>
       </div>
-      {nomes && (
-        <div className="flex -space-x-2">
-          {nomes.map((n, i) => (
-            <Avatar key={n} nome={n} tamanho="size-7" indice={i} />
-          ))}
-        </div>
-      )}
       {extra}
     </li>
   );
@@ -283,97 +238,80 @@ export function TelaListas({
   const feitos = itens.filter((i) => i.feito);
 
   return (
-    <div className="space-y-6">
-      <div className="sem-barra -mx-5 flex gap-2 overflow-x-auto px-5">
+    <div className="space-y-8">
+      <nav aria-label="Listas" className="sem-barra -mx-5 flex gap-5 overflow-x-auto border-b border-borda px-5">
         {listas.map((x) => {
-          const { icone: Icone } = estiloLista(x.nome);
           const ativo = x.id === atual?.id;
           return (
             <Link
               key={x.id}
               href={`${base}/listas?l=${x.id}`}
-              className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
-                ativo ? "bg-tinta text-cartao" : "border border-borda bg-cartao text-suave hover:text-tinta"
+              aria-current={ativo ? "page" : undefined}
+              className={`-mb-px shrink-0 border-b-2 pb-2.5 text-[15px] font-semibold transition ${
+                ativo ? "border-acento text-tinta" : "border-transparent text-suave hover:text-tinta"
               }`}
             >
-              <Icone className="size-4" />
               {x.nome}
-              {x.abertos > 0 && (
-                <span className={`rounded-full px-1.5 text-[11px] ${ativo ? "bg-cartao/20" : "bg-cartao-2"}`}>{x.abertos}</span>
-              )}
+              {x.abertos > 0 && <span className="ml-1.5 text-[13px] font-normal text-suave">{x.abertos}</span>}
             </Link>
           );
         })}
-      </div>
+      </nav>
 
       {atual && (
-        <Cartao className="p-3">
-          <div className="flex items-center justify-between px-2 pb-3 pt-1">
-            <h2 className="text-xl font-extrabold tracking-tight">{atual.nome}</h2>
-            {feitos.length > 0 && (
-              <form action={acoes.limparFeitos}>
-                <input type="hidden" name="lista_id" value={atual.id} />
-                <button className={`${botaoFantasma} hover:text-red-500`}>
-                  <Trash2 className="size-4" /> Limpar feitos
-                </button>
-              </form>
-            )}
-          </div>
-
-          <form action={acoes.adicionarItem} className="mb-2 flex items-center gap-2 rounded-[22px] bg-cartao-2 p-1.5">
+        <section>
+          <form action={acoes.adicionarItem} className="flex gap-2">
             <input type="hidden" name="lista_id" value={atual.id} />
-            <input
-              name="texto"
-              required
-              placeholder="Adicionar item…"
-              className="min-w-0 flex-1 bg-transparent px-3 py-2 text-[15px] outline-none placeholder:text-suave/70"
-            />
-            <input
-              name="quantidade"
-              placeholder="Qtd."
-              className="w-16 rounded-xl bg-cartao px-2 py-2 text-center text-sm outline-none placeholder:text-suave/70"
-            />
-            <button aria-label="Adicionar" className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-acento text-white transition hover:bg-acento-forte">
-              <Plus className="size-5" strokeWidth={2.6} />
+            <input name="texto" required placeholder={`Adicionar em ${atual.nome}`} aria-label="Item" className={`${campoBase} flex-1`} />
+            <input name="quantidade" placeholder="Qtd." aria-label="Quantidade" className={`${campoBase} w-16 shrink-0 text-center`} />
+            <button aria-label="Adicionar" className={`${botao} px-3`}>
+              <Plus className="size-5" />
             </button>
           </form>
 
           {itens.length ? (
-            <ul>
+            <Linhas className="mt-4">
               {[...abertos, ...feitos].map((i) => (
                 <li key={i.id}>
                   <form action={acoes.alternarItem}>
                     <input type="hidden" name="id" value={i.id} />
                     <input type="hidden" name="feito" value={String(i.feito)} />
-                    <button className="group flex w-full items-center gap-3 rounded-[18px] px-2 py-3 text-left transition hover:bg-cartao-2">
+                    <button className="group flex w-full items-center gap-3 py-3 text-left">
                       <span
-                        className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                          i.feito ? "border-acento bg-acento text-white" : "border-borda group-hover:border-acento"
+                        className={`flex size-5 shrink-0 items-center justify-center rounded border-[1.5px] transition ${
+                          i.feito ? "border-acento bg-acento text-white dark:text-fundo" : "border-suave/60 group-hover:border-acento"
                         }`}
                       >
-                        {i.feito && <Check className="size-3.5" strokeWidth={3.5} />}
+                        {i.feito && <Check className="size-3.5" strokeWidth={3} />}
                       </span>
-                      <span className={`text-[15px] ${i.feito ? "text-suave line-through decoration-suave/50" : "font-medium"}`}>{i.texto}</span>
-                      {i.quantidade && (
-                        <span className="ml-auto rounded-full bg-cartao-2 px-2.5 py-0.5 text-xs font-semibold text-suave">{i.quantidade}</span>
-                      )}
+                      <span className={`flex-1 text-[15px] ${i.feito ? "text-suave line-through decoration-suave/50" : ""}`}>{i.texto}</span>
+                      {i.quantidade && <span className="text-[14px] text-suave">{i.quantidade}</span>}
                     </button>
                   </form>
                 </li>
               ))}
-            </ul>
+            </Linhas>
           ) : (
-            <Vazio icone={CheckCheck}>Lista vazia. Nada faltando!</Vazio>
+            <Vazio>Nada faltando em {atual.nome}.</Vazio>
           )}
-        </Cartao>
+
+          {feitos.length > 0 && (
+            <form action={acoes.limparFeitos} className="mt-2 flex justify-end">
+              <input type="hidden" name="lista_id" value={atual.id} />
+              <button className={`${botaoFantasma} hover:text-alerta`}>
+                <Trash2 className="size-4" /> Tirar os {feitos.length} marcados
+              </button>
+            </form>
+          )}
+        </section>
       )}
 
-      <form action={acoes.criarLista} className="flex gap-2">
-        <input name="nome" required placeholder="Nova lista (ex.: Viagem)" className={campo} />
-        <button className={botao}>
-          <Plus className="size-4" strokeWidth={2.6} /> Criar
-        </button>
-      </form>
+      <Secao titulo="Nova lista">
+        <form action={acoes.criarLista} className="mt-3 flex gap-2">
+          <input name="nome" required placeholder="Viagem, festa da Lola…" aria-label="Nome da lista" className={campo} />
+          <button className={botao}>Criar</button>
+        </form>
+      </Secao>
     </div>
   );
 }
@@ -394,91 +332,74 @@ export function TelaLembretes({
   const nome = (id: string) => membros.find((m) => m.id === id)?.nome ?? "?";
 
   return (
-    <div className="space-y-8">
-      <Cartao>
-        <div className="mb-4 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-acento-claro text-acento">
-            <Sparkles className="size-5" />
-          </span>
-          <h2 className="text-lg font-extrabold tracking-tight">Novo lembrete</h2>
-        </div>
-        <form action={acoes.criarLembrete} className="space-y-3">
-          <input name="texto" required placeholder="O que lembrar? Ex.: pagar a conta de luz" className={campo} />
-          <div className="grid grid-cols-2 gap-2">
-            <input name="quando" type="datetime-local" required className={campo} />
-            <select name="recorrencia" className={campo} defaultValue="">
+    <div className="space-y-9">
+      <Secao titulo="Marcados" acao={<span className="text-[13px] text-suave">{pendentes.length}</span>}>
+        {pendentes.length ? (
+          <Linhas>
+            {pendentes.map((l) => (
+              <LinhaLembrete
+                key={l.id}
+                l={l}
+                nomes={l.destinatarios?.map(nome)}
+                extra={
+                  <form action={acoes.cancelarLembrete}>
+                    <input type="hidden" name="id" value={l.id} />
+                    <button aria-label={`Cancelar ${l.texto}`} className="flex size-8 items-center justify-center rounded-md text-suave transition hover:text-alerta">
+                      <X className="size-4" />
+                    </button>
+                  </form>
+                }
+              />
+            ))}
+          </Linhas>
+        ) : (
+          <Vazio>Nenhum lembrete marcado.</Vazio>
+        )}
+      </Secao>
+
+      <Secao titulo="Novo lembrete">
+        <form action={acoes.criarLembrete} className="mt-4 space-y-3">
+          <input name="texto" required placeholder="O que lembrar" aria-label="O que lembrar" className={campo} />
+          <div className="grid grid-cols-2 gap-3">
+            <input name="quando" type="datetime-local" required aria-label="Quando" className={campo} />
+            <select name="recorrencia" className={campo} defaultValue="" aria-label="Repetir">
               <option value="">Uma vez</option>
               <option value="diaria">Todo dia</option>
               <option value="semanal">Toda semana</option>
               <option value="mensal">Todo mês</option>
             </select>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {membros.map((m, i) => (
-              <label
-                key={m.id}
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-borda bg-cartao-2 py-1.5 pl-1.5 pr-4 text-sm font-semibold transition has-[:checked]:border-acento has-[:checked]:bg-acento-claro has-[:checked]:text-acento"
-              >
-                <input type="checkbox" name="destinatarios" value={m.id} defaultChecked className="peer sr-only" />
-                <Avatar nome={m.nome} tamanho="size-7" indice={i} />
-                {m.nome}
-              </label>
-            ))}
-          </div>
+          <fieldset>
+            <legend className="mb-2 text-[13px] text-suave">Para quem</legend>
+            <div className="flex flex-wrap gap-2">
+              {membros.map((m) => (
+                <label
+                  key={m.id}
+                  className="flex cursor-pointer items-center gap-2 rounded-md border border-borda bg-cartao px-3 py-1.5 text-[14px] font-medium transition has-[:checked]:border-acento has-[:checked]:bg-acento-claro has-[:checked]:text-acento"
+                >
+                  <input type="checkbox" name="destinatarios" value={m.id} defaultChecked className="sr-only" />
+                  {m.nome}
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <button className={`${botao} w-full`}>
-            <Bell className="size-4" /> Agendar
+            <Bell className="size-4" /> Marcar lembrete
           </button>
         </form>
-      </Cartao>
-
-      <Secao titulo="Agendados">
-        {pendentes.length ? (
-          <Cartao className="p-2">
-            <ul>
-              {pendentes.map((l) => (
-                <LinhaLembrete
-                  key={l.id}
-                  l={l}
-                  nomes={l.destinatarios?.map(nome)}
-                  extra={
-                    <form action={acoes.cancelarLembrete}>
-                      <input type="hidden" name="id" value={l.id} />
-                      <button
-                        aria-label="Cancelar"
-                        className="flex size-8 items-center justify-center rounded-full text-suave transition hover:bg-red-500/10 hover:text-red-500"
-                      >
-                        <X className="size-4" />
-                      </button>
-                    </form>
-                  }
-                />
-              ))}
-            </ul>
-          </Cartao>
-        ) : (
-          <Cartao>
-            <Vazio icone={Bell}>Nada agendado.</Vazio>
-          </Cartao>
-        )}
       </Secao>
 
       {recentes.length > 0 && (
-        <Secao titulo="Enviados">
-          <ul className="space-y-2">
+        <Secao titulo="Já avisados">
+          <Linhas>
             {recentes.map((l) => (
-              <li key={l.id} className="flex items-center gap-3 px-1 text-sm">
-                {l.status === "erro" ? (
-                  <TriangleAlert className="size-4 shrink-0 text-alerta" />
-                ) : (
-                  <CheckCheck className="size-4 shrink-0 text-ok" />
-                )}
-                <span className="min-w-0 flex-1 truncate">{l.texto}</span>
-                <span className="shrink-0 text-xs text-suave">
-                  {partesData(l.quando).dia} {partesData(l.quando).mes}
-                </span>
+              <li key={l.id} className="flex items-center gap-3 py-2.5 text-[14px]">
+                <Data quando={l.quando} tom="apagado" />
+                <span className="min-w-0 flex-1 truncate text-suave">{l.texto.replace(/^🏠\s*/, "")}</span>
+                <span className={`text-[12px] ${l.status === "erro" ? "text-alerta" : "text-suave"}`}>{l.status === "erro" ? "não entregue" : "avisado"}</span>
               </li>
             ))}
-          </ul>
+          </Linhas>
         </Secao>
       )}
     </div>

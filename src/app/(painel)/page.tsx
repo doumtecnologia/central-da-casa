@@ -7,9 +7,9 @@ export default async function Inicio() {
   if (!membro) return null;
 
   const [{ data: lembretes }, { data: listas }, { data: contas }, { data: aparelhos }] = await Promise.all([
-    supabase.from("lembretes").select("id, texto, quando, recorrencia").eq("status", "pendente").order("quando").limit(6),
+    supabase.from("lembretes").select("id, texto, quando, recorrencia").eq("status", "pendente").order("quando").limit(12),
     supabase.from("listas").select("id, nome, itens_lista(id, feito)").order("nome"),
-    supabase.from("contas").select("id, descricao, categoria, valor, vencimento, recorrente, codigo, status, paga_em").eq("status", "aberta").order("vencimento"),
+    supabase.from("contas").select("id, descricao, categoria, valor, vencimento, recorrente, codigo, status, paga_em, prevista, comprovante_em").eq("status", "aberta").order("vencimento"),
     supabase.from("aparelhos").select("id, nome_alexa").order("nome_alexa"),
   ]);
 
