@@ -13,9 +13,9 @@ const FERRAMENTA = {
     properties: {
       tipo: {
         type: "string",
-        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "responder"],
+        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "ver_contas", "responder"],
         description:
-          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
+          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa que pagou. ver_contas: o que falta pagar. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
       },
       lista: { type: "string", description: "Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser." },
       itens: {
@@ -30,7 +30,11 @@ const FERRAMENTA = {
       quando: { type: "string", description: "Data e hora do lembrete (ou do comando da casa, quando a pessoa pede para depois) em ISO 8601 com fuso -03:00, sempre no futuro." },
       recorrencia: { type: "string", enum: ["diaria", "semanal", "mensal"] },
       para: { type: "string", description: "eu (quem mandou), todos (a casa) ou o primeiro nome de um morador." },
-      busca: { type: "string", description: "Em cancelar_lembrete: palavra do lembrete a cancelar." },
+      busca: { type: "string", description: "Em cancelar_lembrete ou pagar_conta: palavra que identifica o lembrete ou a conta (luz, água, escola)." },
+      descricao: { type: "string", description: "Em conta: nome curto da conta. Ex.: Conta de luz, Boleto da escola." },
+      valor: { type: "number", description: "Em conta: valor em reais, se a pessoa disse." },
+      vencimento: { type: "string", description: "Em conta: data de vencimento AAAA-MM-DD, no futuro ou hoje." },
+      recorrente: { type: "boolean", description: "Em conta: true se vence todo mês." },
       comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo e sem a hora. Ex.: liga o ar da sala, desliga a tv. Se a pessoa pedir para depois, preencha quando (e recorrencia, se repetir)." },
     },
     required: ["tipo"],
@@ -64,7 +68,7 @@ function montarPedidoIA(texto, agora = new Date(), contexto = {}) {
       "Transforme a mensagem numa ação chamando a ferramenta registrar_acao exatamente uma vez.",
       "Datas relativas (amanhã, sexta, dia 10) são sempre a partir de agora. \"Semana que vem\" sem dia da semana é a próxima segunda-feira. Sem hora informada, use 09:00.",
       "Se a pessoa só conversar, perguntar algo ou pedir algo fora de listas e lembretes, use tipo responder com uma resposta curta, gentil e útil.",
-      "Nunca invente pagamentos, transferências ou dados bancários: a Central só lembra; quem paga é a pessoa.",
+      "Nunca invente pagamentos, transferências ou dados bancários: a Central só anota e lembra; quem paga é a pessoa. \"Paguei a luz\" é pagar_conta (a pessoa já pagou).",
     ].join("\n"),
     tools: [FERRAMENTA],
     tool_choice: { type: "tool", name: FERRAMENTA.name },
@@ -117,6 +121,17 @@ function lerRespostaIA(resposta, agora = new Date()) {
       const recorrencia = ["diaria", "semanal", "mensal"].includes(e.recorrencia) ? e.recorrencia : null;
       return { tipo: "casa", comando, quando: quando.toISOString(), recorrencia };
     }
+    case "conta": {
+      const descricao = limpo(e.descricao, 80);
+      const venc = /^\d{4}-\d{2}-\d{2}$/.test(String(e.vencimento || "")) ? String(e.vencimento) : null;
+      if (!descricao || !venc || isNaN(new Date(venc + "T12:00:00Z").getTime())) return { tipo: "desconhecido" };
+      const valor = typeof e.valor === "number" && e.valor > 0 && e.valor < 1_000_000 ? Math.round(e.valor * 100) / 100 : null;
+      return { tipo: "conta", descricao: descricao.charAt(0).toUpperCase() + descricao.slice(1), valor, vencimento: venc, recorrente: e.recorrente === true };
+    }
+    case "pagar_conta":
+      return { tipo: "pagar_conta", busca: e.busca ? limpo(e.busca, 60) : null };
+    case "ver_contas":
+      return { tipo: "ver_contas" };
     case "responder": {
       const texto = limpo(e.texto, 1000);
       return texto ? { tipo: "responder", texto } : { tipo: "desconhecido" };

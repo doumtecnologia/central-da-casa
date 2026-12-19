@@ -71,6 +71,49 @@ export async function cancelarLembrete(form: FormData) {
   revalidatePath("/", "layout");
 }
 
+export async function criarConta(form: FormData) {
+  const { supabase, membro } = await membroAtual();
+  const descricao = texto(form, "descricao");
+  const vencimento = texto(form, "vencimento"); // AAAA-MM-DD
+  if (!membro || !descricao || !/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) return;
+  const bruto = texto(form, "valor").replace(/[R$\s]/g, "");
+  const valor = bruto ? Number(/,\d{1,2}$/.test(bruto) ? bruto.replace(/\./g, "").replace(",", ".") : bruto.replace(",", ".")) : null;
+  const { data: categoria } = await supabase.rpc("categoria_conta", { t: descricao });
+  await supabase.from("contas").insert({
+    casa_id: membro.casa_id,
+    descricao,
+    categoria: categoria ?? "outros",
+    valor: valor != null && Number.isFinite(valor) && valor > 0 ? valor : null,
+    vencimento,
+    recorrente: texto(form, "recorrente") === "true",
+    codigo: texto(form, "codigo") || null,
+    origem: "painel",
+    criado_por: membro.id,
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function pagarConta(form: FormData) {
+  const { supabase } = await membroAtual();
+  await supabase.rpc("pagar_conta", { p_id: texto(form, "id") });
+  revalidatePath("/", "layout");
+}
+
+export async function cancelarConta(form: FormData) {
+  const { supabase } = await membroAtual();
+  await supabase.from("contas").update({ status: "cancelada" }).eq("id", texto(form, "id"));
+  revalidatePath("/", "layout");
+}
+
+/** Botões da tela Casa: grava o pedido; o n8n entrega à Alexa em até 10 s. O banco só aceita comando de aparelho. */
+export async function comandar(form: FormData) {
+  const { supabase, membro } = await membroAtual();
+  const comando = texto(form, "comando").toLowerCase().slice(0, 120);
+  if (!membro || !comando) return;
+  await supabase.from("comandos_casa").insert({ casa_id: membro.casa_id, comando, criado_por: membro.id });
+  revalidatePath("/", "layout");
+}
+
 export async function sair() {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();

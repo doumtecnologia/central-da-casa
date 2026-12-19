@@ -44,3 +44,27 @@ export const listasDemo = [
   { id: "l2", nome: "Farmácia" },
   { id: "l1", nome: "Mercado" },
 ].map((l) => ({ ...l, abertos: itensDemo[l.id].filter((i) => !i.feito).length }));
+
+const diaISO = (dias: number) => {
+  const d = new Date(Date.now() + dias * 86_400_000 - 3 * 3_600_000);
+  return d.toISOString().slice(0, 10);
+};
+
+export const contasDemo = () => [
+  { id: "c1", descricao: "Mensalidade da escola", categoria: "escola", valor: 1850, vencimento: diaISO(-1), recorrente: true, codigo: "34191.79001 01043.510047 91020.150008 1 99990000185000", status: "aberta", paga_em: null },
+  { id: "c2", descricao: "Conta de luz", categoria: "luz", valor: 231.4, vencimento: diaISO(0), recorrente: true, codigo: null, status: "aberta", paga_em: null },
+  { id: "c3", descricao: "Conta de água", categoria: "agua", valor: 98.5, vencimento: diaISO(3), recorrente: true, codigo: null, status: "aberta", paga_em: null },
+  { id: "c4", descricao: "Internet", categoria: "internet", valor: 119.9, vencimento: diaISO(9), recorrente: true, codigo: null, status: "aberta", paga_em: null },
+  { id: "c5", descricao: "Plano de saúde", categoria: "saude", valor: 642, vencimento: diaISO(-6), recorrente: true, codigo: null, status: "paga", paga_em: new Date(Date.now() - 6 * 86_400_000).toISOString() },
+  { id: "c6", descricao: "Fatura do cartão", categoria: "cartao", valor: 1312.77, vencimento: diaISO(-4), recorrente: false, codigo: null, status: "paga", paga_em: new Date(Date.now() - 4 * 86_400_000).toISOString() },
+];
+
+export const aparelhosDemo = [
+  { id: "a1", nome_alexa: "ar" },
+  { id: "a2", nome_alexa: "tv" },
+];
+
+export const comandosDemo = () => [
+  { id: "k1", comando: "desliga o ar", status: "enviado", criado_em: new Date(Date.now() - 40 * 60_000).toISOString() },
+  { id: "k2", comando: "liga o ar", status: "enviado", criado_em: new Date(Date.now() - 140 * 60_000).toISOString() },
+];

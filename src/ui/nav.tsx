@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, House, ListChecks } from "lucide-react";
+import { Bell, House, LayoutGrid, ListChecks, Wallet } from "lucide-react";
 
 const ABAS = [
-  { caminho: "", rotulo: "Início", icone: House },
+  { caminho: "", rotulo: "Painel", icone: LayoutGrid },
+  { caminho: "/contas", rotulo: "Contas", icone: Wallet },
   { caminho: "/listas", rotulo: "Listas", icone: ListChecks },
   { caminho: "/lembretes", rotulo: "Lembretes", icone: Bell },
+  { caminho: "/casa", rotulo: "Casa", icone: House },
 ];
 
 /** Barra flutuante no rodapé. `base` é "" no app e "/demo" na demonstração. */
@@ -25,7 +27,7 @@ export function Nav({ base }: { base: string }) {
               key={rotulo}
               href={href}
               aria-current={ativo ? "page" : undefined}
-              className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
+              className={`flex items-center gap-2 rounded-full px-3.5 py-2.5 text-sm font-semibold transition ${
                 ativo ? "bg-tinta text-cartao" : "text-suave hover:text-tinta"
               }`}
             >

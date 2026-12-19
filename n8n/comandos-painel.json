@@ -1,0 +1,153 @@
+{
+  "name": "Casa - comandos do painel",
+  "nodes": [
+    {
+      "id": "d7b74ae0-903c-403b-8d1b-c84730fdd64d",
+      "name": "A cada 10 segundos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "763f38fb-cae2-4dca-8979-a0494e5234a1",
+      "name": "Comandos pendentes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/pegar_comandos_casa",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      }
+    },
+    {
+      "id": "580dc823-e2cd-403e-8343-64f2e572ed1d",
+      "name": "Tem comando?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a375cd4a-b866-457a-9d21-0f6fa9953a7a",
+              "leftValue": "={{ $json.comando }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0e2bc456-aad6-4219-9094-eb526211f66f",
+      "name": "Executar na Alexa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HA token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "__HA_URL__/api/services/alexa_devices/send_text_command",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ device_id: \"__ALEXA_DEVICE_ID__\", text_command: $json.comando }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "A cada 10 segundos": {
+      "main": [
+        [
+          {
+            "node": "Comandos pendentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comandos pendentes": {
+      "main": [
+        [
+          {
+            "node": "Tem comando?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem comando?": {
+      "main": [
+        [
+          {
+            "node": "Executar na Alexa",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  }
+}

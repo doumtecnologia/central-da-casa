@@ -364,6 +364,39 @@ const resumo = {
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
 
+/* ── Fluxo 5: comandos do painel (botões da tela Casa) ── */
+const comandosPainel = {
+  name: "Casa - comandos do painel",
+  nodes: [
+    {
+      id: id(), name: "A cada 10 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 10 }] } },
+    },
+    rpc("pegar_comandos_casa", "{}", [220, 0], { name: "Comandos pendentes" }),
+    naoVazio("comando", "Tem comando?", [440, 0]),
+    {
+      id: id(), name: "Executar na Alexa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [660, -20],
+      credentials: credHA, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: `${HA_URL}/api/services/alexa_devices/send_text_command`,
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendBody: true,
+        specifyBody: "json",
+        jsonBody: `={{ JSON.stringify({ device_id: "${ALEXA_APARELHO}", text_command: $json.comando }) }}`,
+        options: {},
+      },
+    },
+  ],
+  connections: {
+    "A cada 10 segundos": { main: [[{ node: "Comandos pendentes", type: "main", index: 0 }]] },
+    "Comandos pendentes": { main: [[{ node: "Tem comando?", type: "main", index: 0 }]] },
+    "Tem comando?": { main: [[{ node: "Executar na Alexa", type: "main", index: 0 }], []] },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
+};
+
 /* ── Fluxo 3: Telegram (mesmo cérebro, outro canal) ── */
 const codigoTelegram = `${interpretador}
 // ── n8n: mensagem do Telegram → ação ──
@@ -455,4 +488,5 @@ fs.writeFileSync(path.join(SAIDA, "telegram-entrada.json"), JSON.stringify(teleg
 fs.writeFileSync(path.join(SAIDA, "whatsapp-entrada.json"), JSON.stringify(entrada, null, 2));
 fs.writeFileSync(path.join(SAIDA, "lembretes-disparo.json"), JSON.stringify(disparo, null, 2));
 fs.writeFileSync(path.join(SAIDA, "resumo-manha.json"), JSON.stringify(resumo, null, 2));
+fs.writeFileSync(path.join(SAIDA, "comandos-painel.json"), JSON.stringify(comandosPainel, null, 2));
 console.log("fluxos gerados em", SAIDA);

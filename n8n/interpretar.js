@@ -26,6 +26,58 @@ function capitalizar(s) {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+/* ───────────── Contas ───────────── */
+
+/** "conta de luz 230 vence dia 25", "boleto da escola R$ 1.850,00 dia 10/01 todo mês". Sem vencimento: null (o Claude tenta). */
+function lerConta(original, n, agora) {
+  if (!/^(?:a |o )?(?:conta|boleto|fatura|mensalidade|parcela)\b/.test(n)) return null;
+  const local = new Date(agora.getTime() + OFFSET_H * 3600_000);
+  let txt = original;
+  let nn = n;
+  const tirar = (m) => {
+    txt = txt.slice(0, m.index) + " ".repeat(m[0].length) + txt.slice(m.index + m[0].length);
+    nn = nn.slice(0, m.index) + " ".repeat(m[0].length) + nn.slice(m.index + m[0].length);
+  };
+  let m;
+  const recorrente = Boolean((m = /\b(?:todo mes|todos os meses|mensal(?:mente)?)\b/.exec(nn)) && (tirar(m), true));
+
+  let dia = null;
+  let mes = null;
+  if ((m = /\b(?:(?:que\s+)?vence(?:\s+(?:no|em))?|vencimento(?:\s+(?:no|em))?|venc\.?|para|pra|no|em)?\s*(?:o\s+)?dia\s+(\d{1,2})(?:\/(\d{1,2}))?\b/.exec(nn)) ||
+      (m = /\b(?:(?:que\s+)?vence(?:\s+(?:no|em))?|vencimento|para|pra|em)?\s*(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b/.exec(nn))) {
+    dia = Number(m[1]);
+    mes = m[2] ? Number(m[2]) - 1 : null;
+    tirar(m);
+  } else if ((m = /\b(?:(?:que\s+)?vence\s+)?(hoje|amanha)\b/.exec(nn))) {
+    const d = new Date(local.getTime() + (m[1] === "amanha" ? 86_400_000 : 0));
+    dia = d.getUTCDate();
+    mes = d.getUTCMonth();
+    tirar(m);
+  }
+  if (!dia || dia > 31 || (mes !== null && mes > 11)) return null;
+
+  let ano = local.getUTCFullYear();
+  if (mes === null) {
+    mes = local.getUTCMonth();
+    if (dia < local.getUTCDate()) mes += 1;
+  } else if (mes < local.getUTCMonth() - 1) ano += 1; // "10/01" em dezembro é janeiro do ano que vem
+  const venc = new Date(Date.UTC(ano, mes, dia));
+  const vencimento = venc.toISOString().slice(0, 10);
+
+  let valor = null;
+  if ((m = /(?:r\$\s*)?\b(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\b(?:\s*(?:reais|real|conto))?/.exec(nn))) {
+    let v = m[1];
+    v = /,\d{1,2}$/.test(v) ? v.replace(/\./g, "").replace(",", ".") : /\.\d{3}$/.test(v) ? v.replace(/\./g, "") : v.replace(",", ".");
+    valor = Number(v);
+    tirar(m);
+  }
+  const descricao = capitalizar(
+    limpar(txt.replace(/\b(?:de|no valor de|valor|r\$|vence|vencimento|que|para|pra)\s*$/i, "").replace(/\s+(?:de|no valor de|valor|que|r\$)(?=\s*$)/i, "")),
+  );
+  if (!descricao) return null;
+  return { tipo: "conta", descricao, valor, vencimento, recorrente };
+}
+
 /* ───────────── Datas ───────────── */
 
 /** Lê data/hora/recorrência de um texto. Devolve { quando, recorrencia, resto } ou { erro }. */
@@ -238,6 +290,19 @@ function interpretar(texto, agora = new Date()) {
     if (lido.erro) return { tipo: "lembrete_incompleto", motivo: lido.erro, texto: oque };
     if (!oque) return { tipo: "lembrete_incompleto", motivo: "sem_texto" };
     return { tipo: "lembrete", texto: oque, quando: lido.quando, recorrencia: lido.recorrencia, para: quem };
+  }
+
+  // Contas: "contas", "paguei a luz", "conta de luz 230 vence dia 25"
+  if (/^(?:minhas |nossas |as |ver )?contas(?:\s+(?:a pagar|em aberto|do mes|da casa))?\??$/.test(n) || /\bo que (?:tem|temos|falta) (?:pra|para|a) pagar\b/.test(n))
+    return { tipo: "ver_contas" };
+  if ((m = /^(?:ja\s+)?(?:paguei|pagamos|quitei|quitamos)\s+(?:a |o |as |os )?(?:conta |boleto |fatura |mensalidade )?(?:d[aoe]s?\s+)?(.+?)$/.exec(n)) ||
+      (m = /^(?:a\s+)?(?:conta|boleto|fatura|mensalidade)\s+(?:d[aoe]s?\s+)?(.+?)\s+(?:esta\s+|ta\s+|foi\s+)?(?:paga|pago|quitada|quitado)$/.exec(n))) {
+    const busca = limpar(original.slice(n.indexOf(m[1]), n.indexOf(m[1]) + m[1].length));
+    return { tipo: "pagar_conta", busca: /^(?:conta|boleto|ela|ele)$/i.test(busca) ? null : busca };
+  }
+  {
+    const conta = lerConta(original, n, agora);
+    if (conta) return conta;
   }
 
   // Riscar: "comprei leite", "tira o pão da lista"

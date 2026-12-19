@@ -56,3 +56,11 @@ test("casa agendada pela IA", () => {
   assert.deepEqual(a, { tipo: "casa", comando: "liga o ar", quando: "2026-12-20T01:00:00.000Z", recorrencia: "diaria" });
   assert.equal(lerRespostaIA(resp({ tipo: "casa", comando: "liga o ar", quando: "2026-12-01T10:00:00-03:00" }), AGORA).motivo, "passado");
 });
+
+test("contas pela IA", () => {
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "conta", descricao: "conta de gás", valor: 120.456, vencimento: "2026-12-30", recorrente: true }), AGORA), {
+    tipo: "conta", descricao: "Conta de gás", valor: 120.46, vencimento: "2026-12-30", recorrente: true,
+  });
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "conta", descricao: "x", vencimento: "30/12" }), AGORA), { tipo: "desconhecido" });
+  assert.deepEqual(lerRespostaIA(resp({ tipo: "pagar_conta", busca: "gás" }), AGORA), { tipo: "pagar_conta", busca: "gás" });
+});

@@ -17,6 +17,7 @@ import {
 import { Avatar, botao, botaoFantasma, campo, Cartao, estiloLista, SeloData, Secao, Vazio } from "@/components";
 import { hojePorExtenso, partesData, ROTULO_RECORRENCIA, saudacao } from "@/lib/datas";
 import { Nav } from "@/ui/nav";
+import { BotoesAparelho, brl, LinhaConta, resumoContas, type Aparelho, type Conta } from "@/ui/telas-casa";
 
 type Acao = (dados: FormData) => void | Promise<void>;
 
@@ -70,9 +71,25 @@ export function Moldura({
 
 /* ───────────────────────── Início ───────────────────────── */
 
-export function TelaInicio({ base, lembretes, listas }: { base: string; lembretes: Lembrete[]; listas: ResumoLista[] }) {
+export function TelaInicio({
+  base,
+  lembretes,
+  listas,
+  contas = [],
+  aparelhos = [],
+  acoes,
+}: {
+  base: string;
+  lembretes: Lembrete[];
+  listas: ResumoLista[];
+  contas?: Conta[];
+  aparelhos?: Aparelho[];
+  acoes?: { pagarConta: Acao; comandar: Acao };
+}) {
   const [proximo, ...demais] = lembretes;
   const pendentes = listas.reduce((t, l) => t + l.abertos, 0);
+  const rc = resumoContas(contas);
+  const destaqueContas = (rc.urgentes.length ? rc.urgentes : rc.abertas).slice(0, 3);
 
   return (
     <div className="space-y-8">
@@ -108,8 +125,52 @@ export function TelaInicio({ base, lembretes, listas }: { base: string; lembrete
             <p className="text-2xl font-extrabold">{pendentes}</p>
             <p className="text-white/75">itens nas listas</p>
           </div>
+          <div>
+            <p className="text-2xl font-extrabold tabular-nums">{rc.abertas.length}</p>
+            <p className="text-white/75">contas abertas</p>
+          </div>
         </div>
       </Link>
+
+      <Secao
+        titulo="Contas"
+        acao={
+          <Link href={`${base}/contas`} className="text-sm font-semibold text-acento">
+            {rc.aPagarMes > 0 ? `${brl(rc.aPagarMes)} no mês` : "Ver todas"}
+          </Link>
+        }
+      >
+        {destaqueContas.length ? (
+          <Cartao className="p-2">
+            <ul>
+              {destaqueContas.map((c) => (
+                <LinhaConta key={c.id} c={c} pagar={acoes?.pagarConta} />
+              ))}
+            </ul>
+          </Cartao>
+        ) : (
+          <Cartao>
+            <Vazio icone={CheckCheck}>Nenhuma conta em aberto.</Vazio>
+          </Cartao>
+        )}
+      </Secao>
+
+      {aparelhos.length > 0 && acoes && (
+        <Secao
+          titulo="Casa"
+          acao={
+            <Link href={`${base}/casa`} className="text-sm font-semibold text-acento">
+              Aparelhos
+            </Link>
+          }
+        >
+          <div className="grid grid-cols-2 gap-3">
+            {aparelhos.slice(0, 4).map((a) => (
+              <BotoesAparelho key={a.id} a={a} comandar={acoes.comandar} compacto />
+            ))}
+          </div>
+        </Secao>
+      )}
 
       <Secao
         titulo="Listas"

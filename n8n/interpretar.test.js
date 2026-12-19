@@ -125,3 +125,14 @@ test("comando da casa com hora vira ação agendada", () => {
   assert.deepEqual(interpretar("liga o ar por favor", AGORA), { tipo: "casa", comando: "liga o ar" });
   assert.equal(interpretar("liga o ar às 25h", AGORA).motivo, "hora_invalida");
 });
+
+test("contas a pagar", () => {
+  assert.deepEqual(interpretar("conta de luz 230 vence dia 25", AGORA), { tipo: "conta", descricao: "Conta de luz", valor: 230, vencimento: "2026-12-25", recorrente: false });
+  assert.deepEqual(interpretar("boleto da escola R$ 1.850,00 dia 10/01 todo mês", AGORA), { tipo: "conta", descricao: "Boleto da escola", valor: 1850, vencimento: "2027-01-10", recorrente: true });
+  assert.equal(interpretar("conta de água 98,50 vence 28/12", AGORA).valor, 98.5);
+  assert.equal(interpretar("conta de luz 230", AGORA).tipo, "desconhecido");
+  assert.deepEqual(interpretar("contas", AGORA), { tipo: "ver_contas" });
+  assert.deepEqual(interpretar("paguei a conta de água", AGORA), { tipo: "pagar_conta", busca: "água" });
+  assert.deepEqual(interpretar("conta de luz paga", AGORA), { tipo: "pagar_conta", busca: "luz" });
+  assert.equal(interpretar("me lembra amanhã às 8h de pagar a luz", AGORA).tipo, "lembrete");
+});
