@@ -26,16 +26,16 @@ Funções:
 ## Fluxo de uma mensagem
 
 1. Morador manda "põe leite na lista do mercado" para o número da casa.
-2. A Meta chama o webhook do n8n (`/webhook/...`), protegido por assinatura.
-3. O n8n confere se o número está em `membros`; se não estiver, ignora.
-4. Interpreta a frase (IA com saída estruturada: ação, lista, item, data).
-5. Grava no Supabase, registra em `mensagens` e responde confirmando.
+2. A Meta chama o webhook do n8n (`/webhook/<trecho aleatório>`).
+3. O nó Code roda `interpretar.js` e transforma a frase numa ação estruturada (lista, itens, data, recorrência, destinatários).
+4. `processar_comando()` no Supabase confere se o número está em `membros` (senão ignora), descarta reenvios, grava e monta a resposta.
+5. O n8n responde pelo WhatsApp.
 
 ## Fluxo de um lembrete
 
-1. O n8n roda a cada minuto e chama `pegar_lembretes_vencidos`.
-2. Envia a mensagem (modelo aprovado pela Meta, já que é fora da janela de 24 h).
-3. Marca `enviado` ou `erro`; se for recorrente, cria a próxima ocorrência.
+1. O n8n roda a cada minuto e chama `lembretes_para_enviar()`: uma linha por destinatário, já marcando o lembrete como `enviando`.
+2. Envia para cada pessoa. Lembretes da casa toda também são falados na Alexa pelo Home Assistant, fora do horário de silêncio (22h–7h).
+3. `finalizar_lembrete()` marca como `enviado` ou, se for recorrente, reagenda para o próximo dia, semana ou mês. Em falha, tenta de novo em 5 minutos (até 3 vezes).
 
 ## Custos
 

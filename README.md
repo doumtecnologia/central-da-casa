@@ -1,65 +1,131 @@
 # Central da Casa
 
-Uma central para organizar a casa a dois: **listas, lembretes e rotina**, pelo **WhatsApp** e por um **painel web**, integrada ao **Home Assistant**. Tudo em infraestrutura própria, sem app de terceiros guardando a vida da família.
+**Uma central doméstica para organizar a casa a dois: listas, lembretes e contas, pelo WhatsApp, por um painel web e pela Alexa.** Tudo em infraestrutura própria, sem um app de terceiros guardando a rotina da família.
 
-> Projeto pessoal, aberto para quem quiser montar o seu. Em construção — veja o [roadmap](#roadmap).
+[**Ver a demonstração →**](https://central-da-casa-delta.vercel.app/demo) &nbsp;·&nbsp; dados fictícios, sem login
 
-## Como funciona
+![Telas do painel: entrada, início, listas e lembretes](docs/img/vitrine.png)
 
+<details>
+<summary>Modo escuro (segue o tema do celular)</summary>
+
+![Telas do painel no modo escuro](docs/img/vitrine-escuro.png)
+
+</details>
+
+## O problema
+
+Casal com filhos, rotina cheia e a organização espalhada: lista de mercado num grupo de WhatsApp, recados da escola num app, conta de luz no e-mail, lembretes na cabeça de um só. Os apps de "organização a dois" resolvem um pedaço cada e não conversam com nada.
+
+A Central junta tudo onde a família já está, **o WhatsApp**, e guarda os dados num banco próprio.
+
+```text
+você  ▸ põe leite, 6 ovos e pão na lista do mercado
+casa  ▸ 🛒 Anotei na lista Mercado: leite, 6 ovos, pão.
+        Agora são 3 itens.
+
+você  ▸ lembra a gente toda segunda às 7h de colocar o lixo
+casa  ▸ ⏰ Combinado!
+        Colocar o lixo
+        📅 seg 21/12 às 07:00
+        🔁 toda semana
+        👥 André e Mariana
 ```
-WhatsApp (os moradores)
-        │
-        ▼
-n8n ──► entende a mensagem ──► Supabase (Postgres + Auth + RLS)
- │                                   ▲
- ├── dispara lembretes no horário ───┤
- └── Home Assistant (casa, presença) ┘
-                                     │
-                     Painel web (Next.js na Vercel)
+
+Na segunda, às 7h, o lembrete chega no WhatsApp dos dois **e é falado pela Alexa da sala**.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph Casa["🏠 Casa (notebook com Hyper-V)"]
+    N8N["n8n<br/>(Docker, VM Debian)"]
+    HA["Home Assistant<br/>(VM HAOS)"]
+    ECHO["Echo Dot<br/>(Alexa)"]
+  end
+  WA["WhatsApp<br/>Cloud API (Meta)"] -- webhook --> CF["Cloudflare Tunnel<br/>+ Access"] --> N8N
+  N8N -- resposta / lembrete --> WA
+  N8N -- "RPC (chave secreta)" --> SB[("Supabase<br/>Postgres + Auth + RLS")]
+  N8N -- "notify.send_message" --> HA --> ECHO
+  WEB["Painel Next.js<br/>(Vercel)"] -- "chave pública + RLS" --> SB
+  CEL["📱 Celulares"] -- Tailscale --> HA
 ```
 
 | Peça | Papel |
 |---|---|
-| **Supabase** | Banco de dados e login. Cada morador só enxerga a própria casa (Row Level Security). |
-| **Painel (este repo)** | Next.js 16 na Vercel: listas, lembretes, visão geral. Instalável no celular. |
-| **n8n** | Recebe e responde o WhatsApp (Cloud API), dispara os lembretes, fala com o Home Assistant. |
-| **Home Assistant** | Contexto da casa: presença, dispositivos, automações. |
+| **Painel** (este repo) | Next.js 16 na Vercel: listas, lembretes e visão geral. Login por link mágico, PWA instalável, modo escuro. |
+| **Supabase** | Postgres com Row Level Security: cada morador só enxerga a própria casa. Também guarda a lógica dos comandos (`processar_comando`). |
+| **n8n** | Recebe o webhook da Meta, interpreta a frase, chama o Supabase, responde e dispara os lembretes a cada minuto. |
+| **Home Assistant** | Fala os lembretes da casa no Echo Dot (integração oficial *Alexa Devices*) e, no futuro, presença e sensores. |
+| **Cloudflare Tunnel** | Publica o n8n sem abrir portas no roteador. O editor fica atrás do Cloudflare Access; só `/webhook/*` é público. |
 
-Mais detalhes em [docs/arquitetura.md](docs/arquitetura.md).
+Detalhes em [docs/arquitetura.md](docs/arquitetura.md) e [n8n/README.md](n8n/README.md).
+
+## Decisões técnicas
+
+- **Interpretador próprio em vez de IA para frases comuns.** [`n8n/interpretar.js`](n8n/interpretar.js) é uma função pura que entende listas, datas relativas ("amanhã às 8h", "sexta", "dia 20", "daqui a 30 minutos") e recorrência ("toda segunda", "todo dia 10") em português. Resposta instantânea, custo zero e coberta por testes (`node --test n8n/interpretar.test.js`).
+- **Regras de negócio no banco.** `processar_comando()` é uma função `security definer` no Postgres: valida o número, evita processar a mesma mensagem duas vezes (`wa_message_id` único), grava e devolve a resposta pronta. O n8n fica só como cola.
+- **Disparo sem duplicidade.** `pegar_lembretes_vencidos()` usa `for update skip locked`; `finalizar_lembrete()` é idempotente e reagenda recorrentes (dia, semana, mês).
+- **Menor privilégio.** O painel usa a chave pública e depende do RLS; a chave secreta vive só no n8n. As funções do WhatsApp são revogadas de `anon` e `authenticated`.
+- **Só convidados entram.** Login por link mágico com `shouldCreateUser: false`; e-mails enviados por SMTP próprio (Resend) com domínio verificado.
+- **Demonstração pública separada dos dados reais.** As telas recebem dados por props; `/demo` monta as mesmas telas com dados fictícios e formulários inertes.
+- **Pagamentos: lembrar, nunca pagar.** O sistema avisa e entrega o código; quem paga é a pessoa, no app do banco.
+
+## Estrutura
+
+```text
+src/
+  app/(painel)/      páginas autenticadas (início, listas, lembretes)
+  app/demo/          mesma interface com dados fictícios
+  app/entrar/        login por link mágico
+  ui/telas.tsx       telas (recebem dados e ações por props)
+  lib/               Supabase, datas em America/Sao_Paulo
+supabase/migrations/ esquema, RLS e funções (0001 base, 0002 WhatsApp, 0003 Alexa)
+n8n/                 interpretador + testes, gerador dos fluxos e os fluxos exportados
+```
 
 ## Rodando o seu
 
-1. **Supabase:** crie um projeto e rode [`supabase/migrations/0001_base.sql`](supabase/migrations/0001_base.sql) no SQL Editor.
-2. **Moradores:** copie [`supabase/seed.exemplo.sql`](supabase/seed.exemplo.sql), coloque nomes, WhatsApps e e-mails reais e rode. Não faça commit da cópia.
-3. **Login:** em *Authentication → Users*, convide os e-mails dos moradores. Só convidados entram (`shouldCreateUser: false`). Em *URL Configuration*, cadastre a URL do painel e `/auth/callback`.
+1. **Supabase:** crie um projeto e rode as migrações de [`supabase/migrations`](supabase/migrations) em ordem, no SQL Editor.
+2. **Moradores:** copie [`supabase/seed.exemplo.sql`](supabase/seed.exemplo.sql), preencha nomes, WhatsApps e e-mails reais e rode. Não faça commit da cópia.
+3. **Login:** em *Authentication → Users*, convide os e-mails dos moradores. Em *URL Configuration*, cadastre a URL do painel e `/auth/callback`. Para enviar mais de 2 e-mails por hora, configure SMTP próprio.
 4. **Painel:** importe o repositório na Vercel com as variáveis do [`.env.example`](.env.example).
-5. **WhatsApp e lembretes:** veja [n8n/README.md](n8n/README.md).
-
-Desenvolvimento local:
+5. **WhatsApp, lembretes e Alexa:** siga [n8n/README.md](n8n/README.md). Ele inclui as armadilhas da configuração da Meta que já resolvemos.
 
 ```bash
 cp .env.example .env.local   # preencha
 npm install
-npm run dev
+npm run dev                  # http://localhost:3000/demo funciona sem login
+node --test n8n/interpretar.test.js
 ```
 
 ## Segurança e privacidade
 
-- Nenhum dado real vive neste repositório: só código, esquema e exemplos.
-- O painel usa a chave pública (anon/publishable); quem protege os dados é o RLS.
-- A chave `service_role` fica **apenas** no n8n, nunca no painel nem no Git.
-- O robô do WhatsApp responde **somente** aos números cadastrados em `membros`.
-- Pagamentos não são executados pelo sistema: ele lembra e mostra o código; a pessoa paga no app do banco.
+- Nenhum dado real vive neste repositório: só código, esquema e exemplos. Os fluxos do n8n vêm com marcadores no lugar de URLs e IDs.
+- O robô do WhatsApp responde **somente** aos números cadastrados em `membros` e ignora todo o resto.
+- A URL do webhook tem um trecho aleatório, e a verificação da Meta confere um token.
+- [Política de privacidade](https://central-da-casa-delta.vercel.app/privacidade) pública, com os direitos previstos na LGPD.
 
 ## Roadmap
 
 - [x] Esquema base: casa, membros, listas, lembretes, log de mensagens
-- [x] Painel: login por link mágico, listas, lembretes
-- [ ] n8n: WhatsApp → listas e lembretes (com IA para entender a frase)
-- [ ] n8n: disparo de lembretes e recorrência
-- [ ] Contas a pagar (vencimentos, boletos, Pix copia e cola)
-- [ ] Conta conjunta via Open Finance (somente leitura)
-- [ ] Home Assistant: presença e gatilhos ("chegou em casa → lembra da lista")
+- [x] Painel: login por link mágico, listas, lembretes, modo escuro, demonstração pública
+- [x] WhatsApp → listas e lembretes (interpretador pt-BR com testes)
+- [x] Disparo de lembretes com recorrência
+- [x] Alexa: lembretes da casa falados no Echo, com horário de silêncio
+- [ ] Número definitivo da casa na Cloud API e modelo de mensagem para lembretes fora da janela de 24 h
+- [ ] Contas a pagar: conta de luz lida do e-mail, conta de água por foto, alerta de vencimento
+- [ ] Recados da escola e boletos do DDA (via notificações do celular no Home Assistant)
+- [ ] Conta conjunta via Open Finance, somente leitura, para dar baixa nas contas pagas
+- [ ] Presença: "saiu do mercado e faltou o leite"
+
+## Stack
+
+Next.js 16 · React 19 · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · n8n · WhatsApp Cloud API · Home Assistant · Cloudflare Tunnel · Tailscale · Vercel · Resend
+
+## Autor
+
+**André Melo** · [Doum Tecnologia](https://doumtecnologia.com.br), Ourinhos/SP
 
 ## Licença
 
