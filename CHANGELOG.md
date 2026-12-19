@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.13.0] — 2026-12-19
+
+### Adicionado
+- **Coelho, a central da casa.** Tema inspirado no Coelho Branco de *Alice no País das Maravilhas* (Lewis Carroll, 1865, e as ilustrações de John Tenniel, ambos em domínio público): o Coelho vive com pressa para a família não precisar viver ([decisão 0009](docs/decisoes/0009-tema-do-coelho-branco.md)).
+  - Marca própria: relógio de bolso com orelhas no lugar da coroa, ponteiros a cinco para o meio-dia.
+  - **Relógio do mês**: o mostrador é o mês, o ponteiro aponta para hoje, cada conta é uma pedra na borda no dia em que vence, e o anel verde mostra quanto do mês já foi pago.
+  - Frase do Coelho no topo conforme a pressa ("Ai, ai! Uma conta já passou da hora.", "Tudo em dia. Dá tempo de um chá.").
+  - Paleta de baralho e relógio: tinta ameixa, ouro do relógio, vermelho de copas para atraso, verde do jardim para o que foi pago; no escuro, a toca do coelho. Títulos em IM Fell English.
+- **Cockpit responsivo**: barra lateral no computador, grade de instrumentos (relógio, mostradores, próximos 7 dias, agenda, últimos 6 meses, para onde vai o dinheiro, casa, listas e a conversa com o Coelho), uma coluna no celular.
+- **Áudio no Telegram**: mensagens de voz são transcritas pelo Groq (Whisper) e tratadas como texto; a resposta mostra o que foi entendido.
+
 ## [0.12.0] — 2026-12-19
 
 ### Alterado

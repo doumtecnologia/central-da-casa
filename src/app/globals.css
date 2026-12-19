@@ -1,44 +1,53 @@
 @import "tailwindcss";
 @import "@fontsource-variable/schibsted-grotesk";
 
+@import "@fontsource/im-fell-english/400.css";
+@import "@fontsource/im-fell-english/400-italic.css";
+
 /*
-  Livro-caixa da casa: papel frio, tinta verde-escura, fios finos em vez de cartões.
-  Verde = pago / ação principal; tijolo = atrasado; ocre = vence logo.
+  Tema do Coelho Branco (Alice no País das Maravilhas, Lewis Carroll, 1865).
+  Papel de carta de baralho, tinta ameixa, ouro do relógio de bolso,
+  vermelho de copas para o que está atrasado, verde do jardim para o que foi pago.
+  No escuro: a toca do coelho.
 */
 :root {
-  --fundo: #f6f7f5;
+  --fundo: #f7f6f2;
   --cartao: #ffffff;
-  --cartao-2: #eef1ef;
-  --borda: #dfe4e1;
-  --tinta: #17201c;
-  --suave: #5b6560;
-  --acento: #1e6b57;
-  --acento-forte: #16513f;
-  --acento-claro: #e3efea;
-  --ok: #1e6b57;
-  --alerta: #b3422c;
-  --atencao: #9a6410;
+  --cartao-2: #f1eef3;
+  --borda: #e4dfe8;
+  --tinta: #22162b;
+  --suave: #6b5f73;
+  --acento: #3b2350;
+  --acento-forte: #2a1839;
+  --acento-claro: #efe8f5;
+  --ouro: #a8741a;
+  --ok: #2e6b4a;
+  --alerta: #b42335;
+  --atencao: #a8741a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #0f1412;
-    --cartao: #161c19;
-    --cartao-2: #1d2420;
-    --borda: #29322e;
-    --tinta: #e6ebe8;
-    --suave: #8e9893;
-    --acento: #5fb898;
-    --acento-forte: #7fcbb0;
-    --acento-claro: #1c2f28;
-    --ok: #5fb898;
-    --alerta: #e0735b;
-    --atencao: #d9a23f;
+    --fundo: #141019;
+    --cartao: #1c1724;
+    --cartao-2: #241e2e;
+    --borda: #332b3f;
+    --tinta: #eee8f3;
+    --suave: #a196ad;
+    --acento: #c9b0e4;
+    --acento-forte: #dcc8f0;
+    --acento-claro: #2c2238;
+    --ouro: #e0b45a;
+    --ok: #6fbf8e;
+    --alerta: #ee6b7a;
+    --atencao: #e0b45a;
   }
 }
 
 @theme inline {
   --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-conto: "IM Fell English", Georgia, serif;
+  --color-ouro: var(--ouro);
   --color-fundo: var(--fundo);
   --color-cartao: var(--cartao);
   --color-cartao-2: var(--cartao-2);

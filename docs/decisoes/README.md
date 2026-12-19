@@ -12,3 +12,4 @@ Cada arquivo registra uma decisão de arquitetura: o contexto, o que foi decidid
 | [0006](0006-casa-conectada-pela-alexa.md) | Casa conectada pela Alexa, via Home Assistant | Aceita |
 | [0007](0007-comandos-da-casa-com-lista-permitida.md) | Comandos da casa com lista permitida e entrega por consulta | Aceita |
 | [0008](0008-visual-de-livro-caixa.md) | Visual de livro-caixa | Aceita |
+| [0009](0009-tema-do-coelho-branco.md) | Tema do Coelho Branco | Aceita |

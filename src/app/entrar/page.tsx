@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { MailCheck } from "lucide-react";
 import { botao, campo } from "@/components";
+import { MarcaCoelho } from "@/ui/marca";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
 export default function Entrar() {
@@ -38,11 +39,12 @@ export default function Entrar() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-6 py-12">
-      <div className="border-b border-tinta/80 pb-4">
-        <p className="text-[13px] text-suave">Painel da família</p>
-        <h1 className="mt-1 text-[32px] font-bold leading-none tracking-tight">Central da Casa</h1>
-      </div>
-      <p className="mt-4 text-[15px] leading-relaxed text-suave">Contas, listas, lembretes e os aparelhos da casa num lugar só, também pelo Telegram.</p>
+      <MarcaCoelho className="size-16" />
+      <h1 className="mt-4 font-[family-name:var(--font-conto)] text-[52px] leading-none">Coelho</h1>
+      <p className="mt-2 font-[family-name:var(--font-conto)] text-[20px] italic text-suave">a central da casa que corre por vocês</p>
+      <p className="mt-6 border-t border-borda pt-4 text-[15px] leading-relaxed text-suave">
+        Contas, listas, lembretes e os aparelhos da casa num lugar só. O Coelho vive com pressa para a família não precisar viver.
+      </p>
 
       <div className="mt-10">
         {estado === "enviado" ? (
@@ -62,7 +64,7 @@ export default function Entrar() {
             </label>
             <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" className={campo} />
             <button disabled={estado === "enviando"} className={`${botao} w-full disabled:opacity-60`}>
-              {estado === "enviando" ? "Enviando…" : "Receber link de acesso"}
+              {estado === "enviando" ? "Enviando…" : "Seguir o Coelho"}
             </button>
             {estado === "erro" && <p className="text-[14px] text-alerta">Não foi possível enviar o link. Confira se este e-mail foi convidado para a casa.</p>}
           </form>

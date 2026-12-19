@@ -15,7 +15,8 @@ import {
   Vazio,
 } from "@/components";
 import { FUSO, partesData, ROTULO_RECORRENCIA, saudacao } from "@/lib/datas";
-import { BarrasMensais, MesDaCasa, PorCategoria } from "@/ui/graficos";
+import { BarrasMensais, PorCategoria } from "@/ui/graficos";
+import { fraseDoCoelho, MarcaCoelho, RelogioDoMes } from "@/ui/coelho";
 import { Lateral, Nav } from "@/ui/nav";
 import {
   BotoesAparelho,
@@ -96,11 +97,12 @@ export function Moldura({
               <p className="text-[13px] text-suave first-letter:uppercase">
                 {hoje}
               </p>
-              <h1 className="mt-0.5 truncate text-[24px] font-bold leading-tight tracking-tight lg:text-[28px]">
+              <h1 className="mt-0.5 truncate font-[family-name:var(--font-conto)] text-[30px] leading-tight lg:text-[36px]">
                 {saudacao()}, {nome.split(" ")[0]}
               </h1>
             </div>
             <div className="flex items-center gap-1 lg:hidden">
+              <MarcaCoelho className="size-9" />
               <Avatar nome={nome} />
               <form action={sair}>
                 <button
@@ -252,6 +254,7 @@ export function TelaInicio({
     (l) => hojeISO(new Date(l.quando)) === hojeISO(),
   ).length;
   const itens = listas.reduce((t, l) => t + l.abertos, 0);
+  const frase = fraseDoCoelho(todas);
   const hora = new Intl.DateTimeFormat("pt-BR", {
     timeZone: FUSO,
     day: "2-digit",
@@ -262,60 +265,81 @@ export function TelaInicio({
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-6 xl:grid-cols-12">
-      {/* mostradores */}
-      <div className="grid grid-cols-2 gap-3 md:col-span-6 lg:grid-cols-4 xl:col-span-12">
-        <Mostrador
-          rotulo="A pagar no mês"
-          valor={brl(rc.aPagarMes)}
-          detalhe={`${rc.reais.length} ${rc.reais.length === 1 ? "conta em aberto" : "contas em aberto"}`}
-        />
-        <Mostrador
-          rotulo="Pago no mês"
-          valor={brl(rc.pagoMes)}
-          tom="text-ok"
-          detalhe="com comprovante ou baixa manual"
-        />
-        <Mostrador
-          rotulo="Atrasadas"
-          valor={String(rc.atrasadas.length)}
-          tom={rc.atrasadas.length ? "text-alerta" : ""}
-          detalhe={
-            rc.atrasadas.length
-              ? brl(rc.atrasadas.reduce((t, c) => t + (c.valor ?? 0), 0))
-              : "nada atrasado"
+      <p
+        className={`font-[family-name:var(--font-conto)] text-[22px] leading-snug md:col-span-6 lg:text-[26px] xl:col-span-12 ${frase.tom}`}
+      >
+        {frase.texto}
+      </p>
+
+      {/* relógio + mostradores */}
+      <Painel
+        titulo="Relógio do mês"
+        meta="o ponteiro é hoje"
+        className="md:col-span-3 xl:col-span-4"
+      >
+        <RelogioDoMes contas={todas} />
+      </Painel>
+
+      <div className="flex min-w-0 flex-col gap-4 md:col-span-3 xl:col-span-8">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Mostrador
+            rotulo="Pago no mês"
+            valor={brl(rc.pagoMes)}
+            tom="text-ok"
+            detalhe="com comprovante ou baixa"
+          />
+          <Mostrador
+            rotulo="Atrasadas"
+            valor={String(rc.atrasadas.length)}
+            tom={rc.atrasadas.length ? "text-alerta" : ""}
+            detalhe={
+              rc.atrasadas.length
+                ? brl(rc.atrasadas.reduce((t, c) => t + (c.valor ?? 0), 0))
+                : "nada atrasado"
+            }
+          />
+          <Mostrador
+            rotulo="Próximo vencimento"
+            valor={
+              proxima
+                ? diasAte(proxima.vencimento) === 0
+                  ? "hoje"
+                  : `${diasAte(proxima.vencimento)} ${diasAte(proxima.vencimento) === 1 ? "dia" : "dias"}`
+                : "—"
+            }
+            tom={proxima && diasAte(proxima.vencimento) <= 3 ? "text-ouro" : ""}
+            detalhe={proxima ? proxima.descricao : "nenhuma conta à frente"}
+          />
+          <Mostrador
+            rotulo="Itens nas listas"
+            valor={String(itens)}
+            detalhe={`${lembretesHoje} ${lembretesHoje === 1 ? "lembrete" : "lembretes"} hoje`}
+          />
+        </div>
+        <Painel
+          titulo="Precisa de atenção"
+          meta={
+            rc.urgentes.length
+              ? brl(rc.urgentes.reduce((t, c) => t + (c.valor ?? 0), 0))
+              : undefined
           }
-        />
-        <Mostrador
-          rotulo="Próximo vencimento"
-          valor={
-            proxima
-              ? diasAte(proxima.vencimento) === 0
-                ? "hoje"
-                : `${diasAte(proxima.vencimento)} ${diasAte(proxima.vencimento) === 1 ? "dia" : "dias"}`
-              : "—"
-          }
-          tom={
-            proxima && diasAte(proxima.vencimento) <= 3 ? "text-atencao" : ""
-          }
-          detalhe={
-            proxima
-              ? `${proxima.descricao}, ${brl(proxima.valor)}`
-              : "nenhuma conta à frente"
-          }
-        />
+          className="flex-1"
+        >
+          {rc.urgentes.length ? (
+            <Linhas className="-my-3">
+              {rc.urgentes.map((c) => (
+                <LinhaConta key={c.id} c={c} pagar={acoes?.pagarConta} />
+              ))}
+            </Linhas>
+          ) : (
+            <Vazio>Nenhuma conta vencendo nos próximos 3 dias.</Vazio>
+          )}
+        </Painel>
       </div>
 
       <Painel
-        titulo="Mês da casa"
-        meta="contas por dia de vencimento"
-        className="md:col-span-6 xl:col-span-12"
-      >
-        <MesDaCasa contas={todas} />
-      </Painel>
-
-      <Painel
         titulo="Próximos 7 dias"
-        meta={`${lembretesHoje} ${lembretesHoje === 1 ? "lembrete" : "lembretes"} hoje`}
+        meta="contas e lembretes"
         semPadding
         className="md:col-span-6 xl:col-span-8"
       >
@@ -323,22 +347,18 @@ export function TelaInicio({
       </Painel>
 
       <Painel
-        titulo="Precisa de atenção"
-        meta={
-          rc.urgentes.length
-            ? brl(rc.urgentes.reduce((t, c) => t + (c.valor ?? 0), 0))
-            : undefined
-        }
+        titulo="Agenda"
+        meta={<LinkSecao href={`${base}/lembretes`}>Lembretes</LinkSecao>}
         className="md:col-span-6 xl:col-span-4"
       >
-        {rc.urgentes.length ? (
+        {lembretes.length ? (
           <Linhas className="-my-3">
-            {rc.urgentes.map((c) => (
-              <LinhaConta key={c.id} c={c} pagar={acoes?.pagarConta} />
+            {lembretes.slice(0, 5).map((l) => (
+              <LinhaLembrete key={l.id} l={l} />
             ))}
           </Linhas>
         ) : (
-          <Vazio>Nenhuma conta vencendo nos próximos 3 dias.</Vazio>
+          <Vazio>Nada marcado. Dá tempo de um chá.</Vazio>
         )}
       </Painel>
 
@@ -366,22 +386,6 @@ export function TelaInicio({
         className="md:col-span-3 xl:col-span-3"
       >
         <PorCategoria contas={todas} />
-      </Painel>
-
-      <Painel
-        titulo="Agenda"
-        meta={<LinkSecao href={`${base}/lembretes`}>Lembretes</LinkSecao>}
-        className="md:col-span-6 xl:col-span-4"
-      >
-        {lembretes.length ? (
-          <Linhas className="-my-3">
-            {lembretes.slice(0, 5).map((l) => (
-              <LinhaLembrete key={l.id} l={l} />
-            ))}
-          </Linhas>
-        ) : (
-          <Vazio>Nada marcado para os próximos dias.</Vazio>
-        )}
       </Painel>
 
       {aparelhos.length > 0 && acoes && (
@@ -433,7 +437,7 @@ export function TelaInicio({
       </Painel>
 
       <Painel
-        titulo="Conversa com o bot"
+        titulo="Conversa com o Coelho"
         meta={
           <a
             href="https://t.me/centralcasa_melo_bot"
@@ -460,9 +464,7 @@ export function TelaInicio({
                     {m.texto.replace(/\*/g, "")}
                   </p>
                   <p className="mt-1 text-[11px] text-suave">
-                    {m.direcao === "entrada"
-                      ? (m.nome ?? "Morador")
-                      : "Central"}
+                    {m.direcao === "entrada" ? (m.nome ?? "Morador") : "Coelho"}
                     , {hora.format(new Date(m.criado_em))}
                   </p>
                 </div>
@@ -470,7 +472,7 @@ export function TelaInicio({
             ))}
           </ul>
         ) : (
-          <Vazio>As mensagens trocadas com o bot aparecem aqui.</Vazio>
+          <Vazio>As conversas com o Coelho no Telegram aparecem aqui.</Vazio>
         )}
       </Painel>
     </div>

@@ -1,6 +1,12 @@
 # Telas
 
-Capturas da versão 0.12.0 (19/12/2026). O painel aparece com os dados fictícios da [demonstração pública](https://central-da-casa-delta.vercel.app/demo); as conversas são do bot real, na casa que serve de prova de conceito.
+Capturas da versão 0.13.0 (19/12/2026). O painel aparece com os dados fictícios da [demonstração pública](https://central-da-casa-delta.vercel.app/demo); as conversas são do bot real, na casa que serve de prova de conceito.
+
+## Cockpit (computador)
+
+![Cockpit do Coelho no computador](img/cockpit.png)
+
+![Cockpit no modo escuro](img/cockpit-escuro.png)
 
 ## Painel (celular)
 

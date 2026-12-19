@@ -10,6 +10,7 @@ import {
   Send,
   Wallet,
 } from "lucide-react";
+import { MarcaCoelho } from "@/ui/marca";
 
 const ABAS = [
   { caminho: "", rotulo: "Hoje", icone: LayoutGrid },
@@ -59,18 +60,15 @@ export function Lateral({
   const atual = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-borda bg-cartao px-4 py-5 lg:flex">
-      <Link href={base || "/"} className="flex items-center gap-2.5 px-2">
-        <span
-          className="grid size-8 grid-cols-2 gap-0.5 rounded-md bg-acento p-1.5"
-          aria-hidden
-        >
-          <span className="rounded-[2px] bg-white/90 dark:bg-fundo/90" />
-          <span className="rounded-[2px] bg-white/50 dark:bg-fundo/50" />
-          <span className="rounded-[2px] bg-white/50 dark:bg-fundo/50" />
-          <span className="rounded-[2px] bg-white/90 dark:bg-fundo/90" />
-        </span>
-        <span className="text-[15px] font-bold leading-tight">
-          Central da Casa
+      <Link href={base || "/"} className="flex items-center gap-2.5 px-1">
+        <MarcaCoelho className="size-11" />
+        <span className="leading-none">
+          <span className="block font-[family-name:var(--font-conto)] text-[28px]">
+            Coelho
+          </span>
+          <span className="mt-1 block text-[12px] text-suave">
+            a central da casa
+          </span>
         </span>
       </Link>
 
@@ -102,7 +100,7 @@ export function Lateral({
         rel="noreferrer"
         className="mt-6 flex items-center gap-3 rounded-md border border-borda px-3 py-2 text-[13px] text-suave transition hover:border-acento hover:text-acento"
       >
-        <Send className="size-4" /> Falar com o bot
+        <Send className="size-4" /> Falar com o Coelho
       </a>
 
       <div className="mt-auto">{rodape}</div>
