@@ -1,15 +1,22 @@
 # Telas
 
-Capturas da versão 0.8.0 (19/12/2026). O painel aparece com os dados fictícios da [demonstração pública](https://central-da-casa-delta.vercel.app/demo); as conversas são do bot real, na casa que serve de prova de conceito.
+Capturas da versão 0.10.0 (19/12/2026). O painel aparece com os dados fictícios da [demonstração pública](https://central-da-casa-delta.vercel.app/demo); as conversas são do bot real, na casa que serve de prova de conceito.
 
 ## Painel (celular)
 
-| Início | Listas | Lembretes |
+| Painel | Contas | Casa |
 |---|---|---|
-| ![Início](img/telas/inicio.png) | ![Listas](img/telas/listas.png) | ![Lembretes](img/telas/lembretes.png) |
-| ![Início no modo escuro](img/telas/inicio-escuro.png) | ![Listas no modo escuro](img/telas/listas-escuro.png) | ![Lembretes no modo escuro](img/telas/lembretes-escuro.png) |
+| ![Painel da casa](img/telas/inicio.png) | ![Contas](img/telas/contas.png) | ![Casa](img/telas/casa.png) |
+| ![Painel no modo escuro](img/telas/inicio-escuro.png) | ![Contas no modo escuro](img/telas/contas-escuro.png) | ![Casa no modo escuro](img/telas/casa-escuro.png) |
 
-- **Início:** o próximo lembrete em destaque, as listas com quantos itens faltam e a agenda dos próximos dias. Lembretes a mais de 6 dias mostram a data.
+| Listas | Lembretes |
+|---|---|
+| ![Listas](img/telas/listas.png) | ![Lembretes](img/telas/lembretes.png) |
+| ![Listas no modo escuro](img/telas/listas-escuro.png) | ![Lembretes no modo escuro](img/telas/lembretes-escuro.png) |
+
+- **Painel:** o próximo lembrete em destaque, as contas mais urgentes com "Paguei", os aparelhos com ligar e desligar, as listas e a agenda.
+- **Contas:** quanto falta pagar no mês, quanto já foi pago, atrasadas em vermelho, código de barras ou Pix, contas mensais que se renovam sozinhas ao pagar.
+- **Casa:** um cartão por aparelho da Alexa, com ligar, desligar e volume da TV. Chega na Alexa em até 10 segundos.
 - **Listas:** uma aba por lista, itens com quantidade e marcação de feito. O que chega pelo bot aparece aqui na hora.
 - **Lembretes:** agendar para um, vários ou todos os moradores, com recorrência, e cancelar com um toque.
 

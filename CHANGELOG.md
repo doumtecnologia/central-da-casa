@@ -2,6 +2,21 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.10.0] — 2026-12-19
+
+### Adicionado
+- **Contas a pagar.** Tabela `contas` com categoria, valor, vencimento, código para pagar e recorrência mensal (migração `0009`).
+  - Bot: "conta de luz 230 vence dia 25", "paguei a luz", "contas". Frases livres vão para o Claude.
+  - Ao pagar uma conta mensal, a do mês seguinte já fica anotada.
+  - O resumo da manhã avisa as atrasadas e as que vencem em até 3 dias.
+- **Tela Contas:** total a pagar no mês, pago no mês, atrasadas, botão "Paguei", código de barras/Pix e cadastro manual.
+- **Tela Casa:** botões de ligar e desligar para cada aparelho (e volume da TV). O botão grava em `comandos_casa`; o n8n entrega à Alexa em até 10 s (fluxo `comandos-painel.json`).
+- **Painel da casa:** o início reúne próximo lembrete, contas mais urgentes, aparelhos, listas e agenda. Navegação com Painel, Contas, Listas, Lembretes e Casa.
+- Comparativo de mercado em `docs/comparativo.md`.
+
+### Segurança
+- Só comandos de controle de aparelho chegam à Alexa (`comando_permitido`): compras, ligações e mensagens são recusadas, venham do bot, do Claude ou do painel ([decisão 0007](docs/decisoes/0007-comandos-da-casa-com-lista-permitida.md)).
+
 ## [0.9.0] — 2026-12-19
 
 ### Adicionado

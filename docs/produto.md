@@ -16,7 +16,7 @@
 
 **"A secretária da casa no WhatsApp":** um assistente que a família inteira usa por mensagem, que entende o jeito brasileiro de falar, cuida das contas de consumo e da escola, e conversa com a casa física (Alexa, Home Assistant).
 
-O que já existe e não resolve:
+O que já existe e não resolve (detalhes em [comparativo.md](comparativo.md)):
 
 - **Organizadores familiares** (Cozi, FamilyWall, TimeTree): exigem abrir um app; não tratam boleto, concessionária nem Pix.
 - **Assistentes de IA para famílias** (Fambot, Ollie, Ohai): focados nos EUA, SMS/iMessage.
@@ -41,7 +41,9 @@ Regras: a IA nunca move dinheiro, nunca fala com quem não é da casa, e toda a�
 - [x] Claude: frases fora do padrão e conversa
 - [x] Resumo da manhã às 7h
 - [ ] Lembrete com "✅ feito" + escalonamento para a Alexa
-- [ ] Contas a pagar: CPFL por e-mail, água por foto, boleto da escola pelo DDA, código e Pix na mensagem
+- [x] Contas a pagar por mensagem e painel, com aviso e recorrência
+- [x] Casa conectada: aparelhos pela Alexa, na hora ou agendado
+- [ ] Contas lidas sozinhas: CPFL por e-mail, água por foto, boleto da escola pelo DDA
 - [ ] Baixa automática via Open Finance (somente leitura)
 
 **Critério para sair da fase 1:** 30 dias seguidos usando todos os dias, sem conta paga com atraso e sem "esqueci" na escola.
