@@ -369,8 +369,8 @@ const comandosPainel = {
   name: "Casa - comandos do painel",
   nodes: [
     {
-      id: id(), name: "A cada 10 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
-      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 10 }] } },
+      id: id(), name: "A cada 3 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 3 }] } },
     },
     rpc("pegar_comandos_casa", "{}", [220, 0], { name: "Comandos pendentes" }),
     naoVazio("comando", "Tem comando?", [440, 0]),
@@ -390,7 +390,7 @@ const comandosPainel = {
     },
   ],
   connections: {
-    "A cada 10 segundos": { main: [[{ node: "Comandos pendentes", type: "main", index: 0 }]] },
+    "A cada 3 segundos": { main: [[{ node: "Comandos pendentes", type: "main", index: 0 }]] },
     "Comandos pendentes": { main: [[{ node: "Tem comando?", type: "main", index: 0 }]] },
     "Tem comando?": { main: [[{ node: "Executar na Alexa", type: "main", index: 0 }], []] },
   },

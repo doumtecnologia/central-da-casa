@@ -16,7 +16,7 @@ Capturas da versão 0.10.0 (19/12/2026). O painel aparece com os dados fictício
 
 - **Painel:** o próximo lembrete em destaque, as contas mais urgentes com "Paguei", os aparelhos com ligar e desligar, as listas e a agenda.
 - **Contas:** quanto falta pagar no mês, quanto já foi pago, atrasadas em vermelho, código de barras ou Pix, contas mensais que se renovam sozinhas ao pagar.
-- **Casa:** um cartão por aparelho da Alexa, com ligar, desligar e volume da TV. Chega na Alexa em até 10 segundos.
+- **Casa:** um cartão por aparelho da Alexa, com ligar, desligar e volume da TV. Chega na Alexa em até 3 segundos.
 - **Listas:** uma aba por lista, itens com quantidade e marcação de feito. O que chega pelo bot aparece aqui na hora.
 - **Lembretes:** agendar para um, vários ou todos os moradores, com recorrência, e cancelar com um toque.
 

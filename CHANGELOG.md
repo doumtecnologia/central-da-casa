@@ -10,7 +10,7 @@ Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Cha
   - Ao pagar uma conta mensal, a do mês seguinte já fica anotada.
   - O resumo da manhã avisa as atrasadas e as que vencem em até 3 dias.
 - **Tela Contas:** total a pagar no mês, pago no mês, atrasadas, botão "Paguei", código de barras/Pix e cadastro manual.
-- **Tela Casa:** botões de ligar e desligar para cada aparelho (e volume da TV). O botão grava em `comandos_casa`; o n8n entrega à Alexa em até 10 s (fluxo `comandos-painel.json`).
+- **Tela Casa:** botões de ligar e desligar para cada aparelho (e volume da TV). O botão grava em `comandos_casa`; o n8n entrega à Alexa em até 3 s (fluxo `comandos-painel.json`).
 - **Painel da casa:** o início reúne próximo lembrete, contas mais urgentes, aparelhos, listas e agenda. Navegação com Painel, Contas, Listas, Lembretes e Casa.
 - Comparativo de mercado em `docs/comparativo.md`.
 

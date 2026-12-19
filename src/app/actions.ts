@@ -105,7 +105,7 @@ export async function cancelarConta(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-/** Botões da tela Casa: grava o pedido; o n8n entrega à Alexa em até 10 s. O banco só aceita comando de aparelho. */
+/** Botões da tela Casa: grava o pedido; o n8n entrega à Alexa em até 3 s. O banco só aceita comando de aparelho. */
 export async function comandar(form: FormData) {
   const { supabase, membro } = await membroAtual();
   const comando = texto(form, "comando").toLowerCase().slice(0, 120);
