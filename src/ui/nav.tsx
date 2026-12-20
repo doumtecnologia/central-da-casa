@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
+  CalendarDays,
   House,
   LayoutGrid,
   ListChecks,
@@ -16,7 +16,7 @@ const ABAS = [
   { caminho: "", rotulo: "Hoje", icone: LayoutGrid },
   { caminho: "/contas", rotulo: "Contas", icone: Wallet },
   { caminho: "/listas", rotulo: "Listas", icone: ListChecks },
-  { caminho: "/lembretes", rotulo: "Lembretes", icone: Bell },
+  { caminho: "/lembretes", rotulo: "Agenda", icone: CalendarDays },
   { caminho: "/casa", rotulo: "Casa", icone: House },
 ];
 

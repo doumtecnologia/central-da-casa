@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Check, LogOut, Plus, Repeat, Trash2, X } from "lucide-react";
+import { Check, LogOut, Plus, Repeat, Trash2 } from "lucide-react";
 import {
   Avatar,
   botao,
@@ -363,7 +363,7 @@ export function TelaInicio({
 
       <Painel
         titulo="Agenda"
-        meta={<LinkSecao href={`${base}/lembretes`}>Lembretes</LinkSecao>}
+        meta={<LinkSecao href={`${base}/lembretes`}>Agenda completa</LinkSecao>}
         className="md:col-span-6 xl:col-span-4"
       >
         {lembretes.length ? (
@@ -705,137 +705,6 @@ export function TelaListas({
             <button className={botao}>Criar</button>
           </form>
         </Painel>
-      </div>
-    </div>
-  );
-}
-
-/* ───────────────────────── Lembretes ───────────────────────── */
-
-export function TelaLembretes({
-  membros,
-  pendentes,
-  recentes,
-  acoes,
-}: {
-  membros: MembroSimples[];
-  pendentes: Lembrete[];
-  recentes: { id: string; texto: string; quando: string; status: string }[];
-  acoes: { criarLembrete: Acao; cancelarLembrete: Acao };
-}) {
-  const nome = (id: string) => membros.find((m) => m.id === id)?.nome ?? "?";
-
-  return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <Painel
-        titulo="Marcados"
-        meta={String(pendentes.length)}
-        className="lg:col-span-7"
-      >
-        {pendentes.length ? (
-          <Linhas className="-my-3">
-            {pendentes.map((l) => (
-              <LinhaLembrete
-                key={l.id}
-                l={l}
-                nomes={l.destinatarios?.map(nome)}
-                extra={
-                  <form action={acoes.cancelarLembrete}>
-                    <input type="hidden" name="id" value={l.id} />
-                    <button
-                      aria-label={`Cancelar ${l.texto}`}
-                      className="flex size-8 items-center justify-center rounded-md text-suave transition hover:text-alerta"
-                    >
-                      <X className="size-4" />
-                    </button>
-                  </form>
-                }
-              />
-            ))}
-          </Linhas>
-        ) : (
-          <Vazio>Nenhum lembrete marcado.</Vazio>
-        )}
-      </Painel>
-
-      <div className="space-y-4 lg:col-span-5">
-        <Painel titulo="Novo lembrete">
-          <form action={acoes.criarLembrete} className="space-y-3">
-            <input
-              name="texto"
-              required
-              placeholder="O que lembrar"
-              aria-label="O que lembrar"
-              className={campo}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                name="quando"
-                type="datetime-local"
-                required
-                aria-label="Quando"
-                className={campo}
-              />
-              <select
-                name="recorrencia"
-                className={campo}
-                defaultValue=""
-                aria-label="Repetir"
-              >
-                <option value="">Uma vez</option>
-                <option value="diaria">Todo dia</option>
-                <option value="semanal">Toda semana</option>
-                <option value="mensal">Todo mês</option>
-              </select>
-            </div>
-            <fieldset>
-              <legend className="mb-2 text-[13px] text-suave">Para quem</legend>
-              <div className="flex flex-wrap gap-2">
-                {membros.map((m) => (
-                  <label
-                    key={m.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-md border border-borda bg-cartao px-3 py-1.5 text-[14px] font-medium transition has-[:checked]:border-acento has-[:checked]:bg-acento-claro has-[:checked]:text-acento"
-                  >
-                    <input
-                      type="checkbox"
-                      name="destinatarios"
-                      value={m.id}
-                      defaultChecked
-                      className="sr-only"
-                    />
-                    {m.nome}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            <button className={`${botao} w-full`}>
-              <Bell className="size-4" /> Marcar lembrete
-            </button>
-          </form>
-        </Painel>
-
-        {recentes.length > 0 && (
-          <Painel titulo="Já avisados">
-            <Linhas className="-my-3">
-              {recentes.map((l) => (
-                <li
-                  key={l.id}
-                  className="flex items-center gap-3 py-2.5 text-[14px]"
-                >
-                  <Data quando={l.quando} tom="apagado" />
-                  <span className="min-w-0 flex-1 truncate text-suave">
-                    {l.texto.replace(/^🏠\s*/, "")}
-                  </span>
-                  <span
-                    className={`text-[12px] ${l.status === "erro" ? "text-alerta" : "text-suave"}`}
-                  >
-                    {l.status === "erro" ? "não entregue" : "avisado"}
-                  </span>
-                </li>
-              ))}
-            </Linhas>
-          </Painel>
-        )}
       </div>
     </div>
   );

@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.15.0] - 2026-12-19
+
+### Adicionado
+- **Agenda**: a aba Lembretes virou um calendário do mês inteiro, só da casa (sem sincronizar com Google/Apple por enquanto).
+  - Mostra lembretes, repetições (diária, semanal, mensal) abertas em cada dia, comandos da casa pela Alexa e vencimentos das contas, com a cor da situação (a vencer, atrasada, paga, previsão).
+  - Navegação entre meses (`?m=AAAA-MM`), botão "Hoje" e o detalhe do dia escolhido (`?d=AAAA-MM-DD`).
+  - Formulário "Marcar neste dia" já vem com a data escolhida.
+  - No celular, cada dia mostra pontinhos coloridos e o detalhe aparece embaixo.
+
+### Mudado
+- Menu: "Lembretes" passa a se chamar "Agenda" (a rota continua `/lembretes`).
+- A tela antiga de lembretes saiu do código.
+
 ## [0.14.0] — 2026-12-19
 
 ### Alterado

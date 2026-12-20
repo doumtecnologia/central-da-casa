@@ -51,3 +51,11 @@ npx next start -p 3100
 ```
 
 As rotas `/demo/*` não leem o banco, então as capturas não expõem dados reais.
+
+## Agenda (0.15.0)
+
+Calendário do mês com lembretes, repetições, comandos da casa e vencimentos. À direita, o detalhe do dia e o formulário para marcar algo nele.
+
+![Agenda no computador](img/telas/agenda-desktop.png)
+
+![Agenda no celular](img/telas/agenda-celular.png)
