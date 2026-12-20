@@ -13,9 +13,9 @@ const FERRAMENTA = {
     properties: {
       tipo: {
         type: "string",
-        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "comprovante", "ver_contas", "responder"],
+        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "comprovante", "ver_contas", "entrada", "receber", "ver_financas", "analise", "responder"],
         description:
-          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa por texto que pagou. comprovante: arquivo de comprovante de pagamento (PIX, boleto pago, recibo). ver_contas: o que falta pagar. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
+          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa por texto que pagou. comprovante: arquivo de comprovante de pagamento (PIX, boleto pago, recibo). ver_contas: o que falta pagar. entrada: anotar dinheiro que entra na casa (aluguel recebido de inquilino, salário, freela), com descricao, valor, data e mensal. receber: a pessoa avisa que um dinheiro esperado entrou (recebi o aluguel), com busca. ver_financas: resumo de quanto entra, sai e sobra no mês. analise: pergunta sobre o dinheiro da casa que pede pensar com os números (onde economizar, o que pagar primeiro, quanto dá para guardar, se dá para gastar com algo, previsão dos próximos meses), com pergunta. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
       },
       lista: { type: "string", description: "Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser." },
       itens: {
@@ -30,13 +30,16 @@ const FERRAMENTA = {
       quando: { type: "string", description: "Data e hora do lembrete (ou do comando da casa, quando a pessoa pede para depois) em ISO 8601 com fuso -03:00, sempre no futuro." },
       recorrencia: { type: "string", enum: ["diaria", "semanal", "mensal"] },
       para: { type: "string", description: "eu (quem mandou), todos (a casa) ou o primeiro nome de um morador." },
-      busca: { type: "string", description: "Em cancelar_lembrete ou pagar_conta: palavra que identifica o lembrete ou a conta (luz, água, escola)." },
+      busca: { type: "string", description: "Em receber: o nome da entrada (aluguel da casa da vila). Em cancelar_lembrete ou pagar_conta: palavra que identifica o lembrete ou a conta (luz, água, escola)." },
       descricao: { type: "string", description: "Em conta: nome curto da conta. Ex.: Conta de luz, Boleto da escola." },
-      valor: { type: "number", description: "Em conta: valor em reais, se a pessoa disse." },
+      valor: { type: "number", description: "Em conta ou entrada: valor em reais, se a pessoa disse." },
       vencimento: { type: "string", description: "Em conta: data de vencimento AAAA-MM-DD, no futuro ou hoje." },
       recorrente: { type: "boolean", description: "Em conta: true se vence todo mês." },
-      data: { type: "string", description: "Em comprovante: data do pagamento AAAA-MM-DD." },
+      data: { type: "string", description: "Em comprovante: data do pagamento AAAA-MM-DD. Em entrada: a próxima data em que o dinheiro entra, AAAA-MM-DD (hoje ou no futuro)." },
       codigo: { type: "string", description: "Em conta: linha digitável do boleto (só os números) ou o Pix copia e cola, exatamente como aparecem no documento." },
+      pergunta: { type: "string", description: "Em analise: a pergunta da pessoa, reescrita de forma clara e completa." },
+      categoria: { type: "string", enum: ["aluguel", "salario", "extra", "outros"], description: "Em entrada." },
+      mensal: { type: "boolean", description: "Em entrada: true se entra todo mês." },
       comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo e sem a hora. Ex.: liga o ar da sala, desliga a tv. Se a pessoa pedir para depois, preencha quando (e recorrencia, se repetir)." },
     },
     required: ["tipo"],
@@ -171,6 +174,22 @@ function lerRespostaIA(resposta, agora = new Date()) {
     }
     case "ver_contas":
       return { tipo: "ver_contas" };
+    case "ver_financas":
+      return { tipo: "ver_financas" };
+    case "receber":
+      return { tipo: "receber", busca: e.busca ? limpo(e.busca, 80) : "" };
+    case "analise": {
+      const pergunta = limpo(e.pergunta, 500);
+      return pergunta.length >= 3 ? { tipo: "analise", pergunta } : { tipo: "desconhecido" };
+    }
+    case "entrada": {
+      const descricao = limpo(e.descricao, 120);
+      const data = /^\d{4}-\d{2}-\d{2}$/.test(String(e.data || "")) ? String(e.data) : null;
+      const valor = typeof e.valor === "number" && e.valor > 0 && e.valor < 1_000_000 ? Math.round(e.valor * 100) / 100 : null;
+      if (!descricao || !data || !valor) return { tipo: "responder", texto: "Para anotar uma entrada preciso do nome, do valor e do dia. Ex.: *aluguel da sala 1850 todo dia 10*." };
+      const categoria = ["aluguel", "salario", "extra", "outros"].includes(e.categoria) ? e.categoria : "outros";
+      return { tipo: "entrada", descricao: descricao.charAt(0).toUpperCase() + descricao.slice(1), valor, data, categoria, mensal: e.mensal === true };
+    }
     case "responder": {
       const texto = limpo(e.texto, 1000);
       return texto ? { tipo: "responder", texto } : { tipo: "desconhecido" };

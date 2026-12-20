@@ -292,6 +292,16 @@ function interpretar(texto, agora = new Date()) {
     return { tipo: "lembrete", texto: oque, quando: lido.quando, recorrencia: lido.recorrencia, para: quem };
   }
 
+  // Finanças: "finanças", "saldo do mês", "como estão as finanças?"
+  if (/^(?:as |nossas |minhas |ver |o )?(?:financas|saldo|caixa|resumo financeiro)(?:\s+(?:do mes|da casa|de hoje))?\??$/.test(n) ||
+      /\bcomo (?:esta|estao|ta|tao|anda|andam) (?:as |nossas |o )?(?:financas|dinheiro|caixa|saldo)\b/.test(n))
+    return { tipo: "ver_financas" };
+  // Recebimento: "recebi o aluguel da casa da vila", "caiu o aluguel da sala"
+  if ((m = /^(?:ja\s+)?(?:recebi|recebemos|caiu|entrou)\s+(?:o |a )?((?:aluguel|salario|pagamento|freela|pix).*?)[.!]*$/.exec(n))) {
+    const ini = n.indexOf(m[1]);
+    return { tipo: "receber", busca: limpar(original.slice(ini, ini + m[1].length)) };
+  }
+
   // Contas: "contas", "paguei a luz", "conta de luz 230 vence dia 25"
   if (/^(?:minhas |nossas |as |ver )?contas(?:\s+(?:a pagar|em aberto|do mes|da casa))?\??$/.test(n) || /\bo que (?:tem|temos|falta) (?:pra|para|a) pagar\b/.test(n))
     return { tipo: "ver_contas" };

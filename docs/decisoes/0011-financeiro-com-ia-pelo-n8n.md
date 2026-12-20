@@ -17,3 +17,6 @@ A casa tem duas fontes de renda fixas (dois aluguéis) além das contas. Só ver
 - Nenhum segredo novo no Vercel.
 - A resposta leva alguns segundos; o painel se atualiza sozinho enquanto espera.
 - Os números enviados ao Claude são os da casa (valores, descrições, datas); nada de documento, conta bancária ou senha.
+
+## Atualização (0.17.0)
+O bot do Telegram usa o mesmo caminho: a pergunta vira um pedido em `analises` com o `telegram_id` de quem perguntou, e o n8n responde lá e no painel.

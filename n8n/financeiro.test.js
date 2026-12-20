@@ -25,3 +25,8 @@ test("erro da API vira mensagem amigável", () => {
   assert.equal(r.ok, false);
   assert.match(r.resposta, /Tente de novo/);
 });
+
+test("formata para o Telegram", () => {
+  const { paraTelegram } = require("./financeiro.js");
+  assert.equal(paraTelegram("**Sobra R$ 900** <ok>\n- luz & água"), "🐇 <b>Sobra R$ 900</b> &lt;ok&gt;\n• luz &amp; água");
+});

@@ -79,3 +79,13 @@ test("comprovante pela IA", () => {
   assert.deepEqual(lerRespostaIA(resp({ tipo: "comprovante", valor: 722.66, data: "2026-11-24", busca: "luz" }), AGORA), { tipo: "comprovante", valor: 722.66, data: "2026-11-24", busca: "luz" });
   assert.equal(lerRespostaIA(resp({ tipo: "comprovante" }), AGORA).tipo, "responder");
 });
+
+test("IA: entrada, receber e análise", () => {
+  const r = (input) => lerRespostaIA({ content: [{ type: "tool_use", name: "registrar_acao", input }] });
+  assert.deepEqual(r({ tipo: "entrada", descricao: "aluguel da sala", valor: 1850, data: "2027-01-10", categoria: "aluguel", mensal: true }), {
+    tipo: "entrada", descricao: "Aluguel da sala", valor: 1850, data: "2027-01-10", categoria: "aluguel", mensal: true,
+  });
+  assert.equal(r({ tipo: "entrada", descricao: "aluguel" }).tipo, "responder");
+  assert.deepEqual(r({ tipo: "analise", pergunta: "Quanto dá para guardar por mês?" }), { tipo: "analise", pergunta: "Quanto dá para guardar por mês?" });
+  assert.deepEqual(r({ tipo: "receber", busca: "aluguel da casa" }), { tipo: "receber", busca: "aluguel da casa" });
+});

@@ -412,7 +412,7 @@ const analiseFinanceira = {
     naoVazio("id", "Tem pergunta?", [440, 0]),
     {
       id: id(), name: "Montar pedido", type: "n8n-nodes-base.code", typeVersion: 2, position: [660, -20],
-      parameters: { mode: "runOnceForEachItem", jsCode: `${camadaFinanceira}\nreturn { json: { id: $json.id, pedido: montarPedidoFinanceiro($json.pergunta, $json.contexto) } };` },
+      parameters: { mode: "runOnceForEachItem", jsCode: `${camadaFinanceira}\nreturn { json: { id: $json.id, telegram_id: $json.telegram_id || '', pedido: montarPedidoFinanceiro($json.pergunta, $json.contexto) } };` },
     },
     {
       id: id(), name: "Claude analisa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [880, -20],
@@ -434,10 +434,12 @@ const analiseFinanceira = {
       id: id(), name: "Ler análise", type: "n8n-nodes-base.code", typeVersion: 2, position: [1100, -20],
       parameters: {
         mode: "runOnceForEachItem",
-        jsCode: `${camadaFinanceira}\nconst r = lerRespostaFinanceiro($json);\nreturn { json: { id: $('Montar pedido').item.json.id, ...r } };`,
+        jsCode: `${camadaFinanceira}\nconst r = lerRespostaFinanceiro($json);\nconst antes = $('Montar pedido').item.json;\nreturn { json: { id: antes.id, telegram_id: antes.telegram_id, texto_tg: paraTelegram(r.resposta), ...r } };`,
       },
     },
-    rpc("responder_analise", "={{ JSON.stringify({ p_id: $json.id, p_resposta: $json.resposta, p_ok: $json.ok }) }}", [1320, -20], { name: "Gravar resposta" }),
+    rpc("responder_analise", "={{ JSON.stringify({ p_id: $json.id, p_resposta: $json.resposta, p_ok: $json.ok }) }}", [1320, -100], { name: "Gravar resposta" }),
+    naoVazio("telegram_id", "Perguntou no Telegram?", [1320, 80]),
+    enviarTelegram("Responder no Telegram", [1540, 60], "={{ $json.telegram_id }}", "={{ $json.texto_tg }}", { onError: "continueRegularOutput" }),
   ],
   connections: {
     "A cada 4 segundos": { main: [[{ node: "Perguntas pendentes", type: "main", index: 0 }]] },
@@ -445,7 +447,8 @@ const analiseFinanceira = {
     "Tem pergunta?": { main: [[{ node: "Montar pedido", type: "main", index: 0 }], []] },
     "Montar pedido": { main: [[{ node: "Claude analisa", type: "main", index: 0 }]] },
     "Claude analisa": { main: [[{ node: "Ler análise", type: "main", index: 0 }]] },
-    "Ler análise": { main: [[{ node: "Gravar resposta", type: "main", index: 0 }]] },
+    "Ler análise": { main: [[{ node: "Gravar resposta", type: "main", index: 0 }, { node: "Perguntou no Telegram?", type: "main", index: 0 }]] },
+    "Perguntou no Telegram?": { main: [[{ node: "Responder no Telegram", type: "main", index: 0 }], []] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
 };

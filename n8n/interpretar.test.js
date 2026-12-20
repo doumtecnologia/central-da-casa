@@ -136,3 +136,11 @@ test("contas a pagar", () => {
   assert.deepEqual(interpretar("conta de luz paga", AGORA), { tipo: "pagar_conta", busca: "luz" });
   assert.equal(interpretar("me lembra amanhã às 8h de pagar a luz", AGORA).tipo, "lembrete");
 });
+
+test("finanças pelo bot", () => {
+  assert.deepEqual(interpretar("finanças"), { tipo: "ver_financas" });
+  assert.deepEqual(interpretar("Como estão as finanças?"), { tipo: "ver_financas" });
+  assert.deepEqual(interpretar("recebi o aluguel da casa da Vila"), { tipo: "receber", busca: "aluguel da casa da Vila" });
+  assert.deepEqual(interpretar("caiu o aluguel"), { tipo: "receber", busca: "aluguel" });
+  assert.equal(interpretar("paguei a luz").tipo, "pagar_conta");
+});

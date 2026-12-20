@@ -47,4 +47,10 @@ function lerRespostaFinanceiro(json) {
   return { ok: true, resposta: texto.slice(0, 6000) };
 }
 
-if (typeof module !== "undefined") module.exports = { montarPedidoFinanceiro, lerRespostaFinanceiro, MODELO_FINANCEIRO };
+/** Resposta em markdown simples → HTML do Telegram (negrito e tópicos). */
+function paraTelegram(texto) {
+  const seguro = String(texto ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return "🐇 " + seguro.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/^\s*[-*]\s+/gm, "• ");
+}
+
+if (typeof module !== "undefined") module.exports = { montarPedidoFinanceiro, lerRespostaFinanceiro, paraTelegram, MODELO_FINANCEIRO };

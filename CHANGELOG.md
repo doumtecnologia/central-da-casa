@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.17.0] - 2026-12-20
+
+### Adicionado
+- **Finanças pelo bot**:
+  - "recebi o aluguel da casa da Vila" marca a entrada como recebida e deixa a do mês seguinte prevista. Se houver mais de um aluguel e a frase não disser qual, o bot lista e pergunta.
+  - "aluguel da sala 1850 todo dia 10" anota uma entrada nova (pelo Claude).
+  - "finanças" ou "como estão as finanças?" mostra quanto entra, sai e sobra no mês, e o que falta entrar.
+  - Perguntas como "dá para guardar quanto por mês?" vão para o Coelho, que responde no próprio Telegram com os números da casa.
+- Banco (migração 0013): `processar_comando` passa a tratar `entrada`, `receber`, `ver_financas` e `analise` e entrega o resto ao corpo anterior (`processar_comando_base`); `analises.telegram_id`; `receber_entrada_id`.
+- n8n: a análise financeira responde no Telegram quando a pergunta veio de lá.
+
 ## [0.16.0] - 2026-12-19
 
 ### Adicionado
