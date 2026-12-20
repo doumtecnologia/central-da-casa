@@ -14,3 +14,4 @@ Cada arquivo registra uma decisão de arquitetura: o contexto, o que foi decidid
 | [0008](0008-visual-de-livro-caixa.md) | Visual de livro-caixa | Aceita |
 | [0009](0009-tema-do-coelho-branco.md) | Tema do Coelho Branco | Aceita |
 | [0010](0010-tema-ludico.md) | Tema lúdico do País das Maravilhas | Aceita |
+| [0011](0011-financeiro-com-ia-pelo-n8n.md) | Painel financeiro e a IA respondendo pelo n8n | Aceita |

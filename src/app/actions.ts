@@ -9,6 +9,18 @@ function texto(form: FormData, campo: string) {
   return String(form.get(campo) ?? "").trim();
 }
 
+/** "1.500,00", "1500,5", "R$ 1500" → número (ou null). */
+function dinheiro(bruto: string) {
+  const s = bruto.replace(/[R$\s]/g, "");
+  if (!s) return null;
+  const n = Number(
+    /,\d{1,2}$/.test(s)
+      ? s.replace(/\./g, "").replace(",", ".")
+      : s.replace(/,/g, ""),
+  );
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+
 export async function adicionarItem(form: FormData) {
   const { supabase, membro } = await membroAtual();
   const item = texto(form, "texto");
@@ -35,7 +47,11 @@ export async function alternarItem(form: FormData) {
 
 export async function limparFeitos(form: FormData) {
   const { supabase } = await membroAtual();
-  await supabase.from("itens_lista").delete().eq("lista_id", texto(form, "lista_id")).eq("feito", true);
+  await supabase
+    .from("itens_lista")
+    .delete()
+    .eq("lista_id", texto(form, "lista_id"))
+    .eq("feito", true);
   revalidatePath("/", "layout");
 }
 
@@ -53,7 +69,10 @@ export async function criarLembrete(form: FormData) {
   const data = texto(form, "quando"); // "2026-12-20T08:00", hora de Brasília
   if (!membro || !descricao || !data) return;
 
-  const destinatarios = form.getAll("destinatarios").map(String).filter(Boolean);
+  const destinatarios = form
+    .getAll("destinatarios")
+    .map(String)
+    .filter(Boolean);
   await supabase.from("lembretes").insert({
     casa_id: membro.casa_id,
     texto: descricao,
@@ -67,7 +86,10 @@ export async function criarLembrete(form: FormData) {
 
 export async function cancelarLembrete(form: FormData) {
   const { supabase } = await membroAtual();
-  await supabase.from("lembretes").update({ status: "cancelado" }).eq("id", texto(form, "id"));
+  await supabase
+    .from("lembretes")
+    .update({ status: "cancelado" })
+    .eq("id", texto(form, "id"));
   revalidatePath("/", "layout");
 }
 
@@ -77,8 +99,16 @@ export async function criarConta(form: FormData) {
   const vencimento = texto(form, "vencimento"); // AAAA-MM-DD
   if (!membro || !descricao || !/^\d{4}-\d{2}-\d{2}$/.test(vencimento)) return;
   const bruto = texto(form, "valor").replace(/[R$\s]/g, "");
-  const valor = bruto ? Number(/,\d{1,2}$/.test(bruto) ? bruto.replace(/\./g, "").replace(",", ".") : bruto.replace(",", ".")) : null;
-  const { data: categoria } = await supabase.rpc("categoria_conta", { t: descricao });
+  const valor = bruto
+    ? Number(
+        /,\d{1,2}$/.test(bruto)
+          ? bruto.replace(/\./g, "").replace(",", ".")
+          : bruto.replace(",", "."),
+      )
+    : null;
+  const { data: categoria } = await supabase.rpc("categoria_conta", {
+    t: descricao,
+  });
   await supabase.from("contas").insert({
     casa_id: membro.casa_id,
     descricao,
@@ -101,7 +131,10 @@ export async function pagarConta(form: FormData) {
 
 export async function cancelarConta(form: FormData) {
   const { supabase } = await membroAtual();
-  await supabase.from("contas").update({ status: "cancelada" }).eq("id", texto(form, "id"));
+  await supabase
+    .from("contas")
+    .update({ status: "cancelada" })
+    .eq("id", texto(form, "id"));
   revalidatePath("/", "layout");
 }
 
@@ -110,7 +143,78 @@ export async function comandar(form: FormData) {
   const { supabase, membro } = await membroAtual();
   const comando = texto(form, "comando").toLowerCase().slice(0, 120);
   if (!membro || !comando) return;
-  await supabase.from("comandos_casa").insert({ casa_id: membro.casa_id, comando, criado_por: membro.id });
+  await supabase
+    .from("comandos_casa")
+    .insert({ casa_id: membro.casa_id, comando, criado_por: membro.id });
+  revalidatePath("/", "layout");
+}
+
+/* ── Financeiro ── */
+export async function criarEntrada(form: FormData) {
+  const { supabase, membro } = await membroAtual();
+  const descricao = texto(form, "descricao").slice(0, 120);
+  const previsto = texto(form, "previsto_em");
+  const valor = dinheiro(texto(form, "valor"));
+  const categoria = ["aluguel", "salario", "extra", "outros"].includes(
+    texto(form, "categoria"),
+  )
+    ? texto(form, "categoria")
+    : "outros";
+  if (!membro || !descricao || !valor || !/^\d{4}-\d{2}-\d{2}$/.test(previsto))
+    return;
+  await supabase.from("entradas").insert({
+    casa_id: membro.casa_id,
+    descricao,
+    categoria,
+    valor,
+    previsto_em: previsto,
+    recorrente: texto(form, "recorrente") === "true",
+    criado_por: membro.id,
+  });
+  revalidatePath("/", "layout");
+}
+
+export async function receberEntrada(form: FormData) {
+  const { supabase } = await membroAtual();
+  await supabase.rpc("receber_entrada", { p_id: texto(form, "id") });
+  revalidatePath("/", "layout");
+}
+
+export async function cancelarEntrada(form: FormData) {
+  const { supabase } = await membroAtual();
+  await supabase
+    .from("entradas")
+    .update({ status: "cancelada" })
+    .eq("id", texto(form, "id"));
+  revalidatePath("/", "layout");
+}
+
+export async function salvarOrcamento(form: FormData) {
+  const { supabase, membro } = await membroAtual();
+  const categoria = texto(form, "categoria").slice(0, 30);
+  if (!membro || !categoria) return;
+  const limite = dinheiro(texto(form, "limite"));
+  if (!limite)
+    await supabase
+      .from("orcamentos")
+      .delete()
+      .eq("casa_id", membro.casa_id)
+      .eq("categoria", categoria);
+  else
+    await supabase
+      .from("orcamentos")
+      .upsert({ casa_id: membro.casa_id, categoria, limite });
+  revalidatePath("/", "layout");
+}
+
+/** Pergunta para o Coelho: grava o pedido; o n8n responde com o Claude em alguns segundos. */
+export async function pedirAnalise(form: FormData) {
+  const { supabase, membro } = await membroAtual();
+  const pergunta = texto(form, "pergunta").slice(0, 500);
+  if (!membro || pergunta.length < 3) return;
+  await supabase
+    .from("analises")
+    .insert({ casa_id: membro.casa_id, pergunta, criado_por: membro.id });
   revalidatePath("/", "layout");
 }
 

@@ -1,9 +1,33 @@
 import { connection } from "next/server";
 import { nada } from "../acoes";
-import { historicoDemo } from "../dados";
-import { TelaContas } from "@/ui/telas-casa";
+import {
+  analisesDemo,
+  entradasDemo,
+  fluxoDemo,
+  historicoDemo,
+  orcamentosDemo,
+} from "../dados";
+import { TelaFinancas } from "@/ui/financas";
 
-export default async function DemoContas() {
+export default async function DemoFinancas() {
   await connection();
-  return <TelaContas contas={historicoDemo()} acoes={{ criarConta: nada, pagarConta: nada, cancelarConta: nada }} />;
+  return (
+    <TelaFinancas
+      fluxo={fluxoDemo()}
+      entradas={entradasDemo()}
+      contas={historicoDemo()}
+      orcamentos={orcamentosDemo}
+      analises={analisesDemo()}
+      acoes={{
+        criarEntrada: nada,
+        receberEntrada: nada,
+        cancelarEntrada: nada,
+        salvarOrcamento: nada,
+        pedirAnalise: nada,
+        criarConta: nada,
+        pagarConta: nada,
+        cancelarConta: nada,
+      }}
+    />
+  );
 }

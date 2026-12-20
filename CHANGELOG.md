@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.16.0] - 2026-12-19
+
+### Adicionado
+- **Finanças**: a aba Contas virou um painel financeiro da casa.
+  - Mostradores do mês: o que entra, o que sai, a sobra e a sobra prevista dos próximos meses.
+  - Fluxo de caixa com 6 meses de histórico e 3 de previsão (listrado), com a linha da sobra de cada mês.
+  - **Entradas**: aluguéis, salários e extras, com "Recebi"; as mensais deixam a do mês seguinte prevista.
+  - **Orçamento do mês** por categoria, com barra de gasto contra o limite.
+  - **Pensar junto com o Coelho**: perguntas prontas ("Como fecha este mês?", "Onde dá para economizar?", "O que pagar primeiro?"…) ou livres, respondidas pelo Claude com os números da casa.
+- Banco (migração 0012): `entradas`, `orcamentos`, `analises`, `receber_entrada`, `fluxo_mensal`, `meu_fluxo_mensal`, `contexto_financeiro`, `pegar_analises`, `responder_analise`.
+- n8n: fluxo "Casa - análise financeira" (`n8n/financeiro.js`, com testes).
+- Decisão 0011: financeiro com IA pelo n8n.
+
+### Mudado
+- Menu: "Contas" passa a se chamar "Finanças" (rota `/contas`). As contas a pagar continuam lá, na parte "Saídas".
+
 ## [0.15.0] - 2026-12-19
 
 ### Adicionado

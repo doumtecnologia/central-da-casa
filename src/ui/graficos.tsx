@@ -285,7 +285,7 @@ export function BarrasMensais({ contas }: { contas: Conta[] }) {
   );
 }
 
-const NOMES: Record<string, string> = {
+export const NOMES: Record<string, string> = {
   luz: "Energia",
   agua: "Água",
   escola: "Escola",

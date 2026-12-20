@@ -14,7 +14,7 @@ import { MarcaCoelho } from "@/ui/marca";
 
 const ABAS = [
   { caminho: "", rotulo: "Hoje", icone: LayoutGrid },
-  { caminho: "/contas", rotulo: "Contas", icone: Wallet },
+  { caminho: "/contas", rotulo: "Finanças", icone: Wallet },
   { caminho: "/listas", rotulo: "Listas", icone: ListChecks },
   { caminho: "/lembretes", rotulo: "Agenda", icone: CalendarDays },
   { caminho: "/casa", rotulo: "Casa", icone: House },

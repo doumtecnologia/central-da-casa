@@ -241,9 +241,12 @@ export function LinhaConta({
 export function TelaContas({
   contas,
   acoes,
+  semResumo = false,
 }: {
   contas: Conta[];
   acoes: { criarConta: Acao; pagarConta: Acao; cancelarConta: Acao };
+  /** Dentro do painel financeiro os mostradores do mês já aparecem em cima. */
+  semResumo?: boolean;
 }) {
   const r = resumoContas(contas);
   const pagas = contas
@@ -260,7 +263,7 @@ export function TelaContas({
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <div className="grid grid-cols-2 gap-3 lg:col-span-12 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 lg:col-span-12 lg:grid-cols-4 ${semResumo ? "hidden" : ""}`}>
         <Mostrador
           rotulo="A pagar no mês"
           valor={brl(r.aPagarMes)}

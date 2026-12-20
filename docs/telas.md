@@ -59,3 +59,11 @@ Calendário do mês com lembretes, repetições, comandos da casa e vencimentos.
 ![Agenda no computador](img/telas/agenda-desktop.png)
 
 ![Agenda no celular](img/telas/agenda-celular.png)
+
+## Finanças (0.16.0)
+
+Entradas e saídas do mês, fluxo de caixa com previsão, entradas (aluguéis) com "Recebi", orçamento por categoria e o Coelho analisando os números com o Claude. As contas a pagar ficam logo abaixo, em "Saídas".
+
+![Finanças no computador](img/telas/financas-desktop.png)
+
+![Finanças no celular](img/telas/financas-celular.png)

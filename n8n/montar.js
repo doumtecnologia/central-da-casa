@@ -17,6 +17,7 @@ const SAIDA = process.env.SAIDA || __dirname;
 
 const interpretador = fs.readFileSync(path.join(__dirname, "interpretar.js"), "utf8");
 const camadaIA = fs.readFileSync(path.join(__dirname, "ia.js"), "utf8");
+const camadaFinanceira = fs.readFileSync(path.join(__dirname, "financeiro.js"), "utf8");
 const id = () => crypto.randomUUID();
 
 const credSupabase = { httpHeaderAuth: { id: "", name: "Supabase casa" } };
@@ -398,6 +399,57 @@ const comandosPainel = {
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
 };
 
+
+/* ── Fluxo 6: análise financeira (o painel pergunta, o Claude responde) ── */
+const analiseFinanceira = {
+  name: "Casa - análise financeira",
+  nodes: [
+    {
+      id: id(), name: "A cada 4 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 4 }] } },
+    },
+    rpc("pegar_analises", "{}", [220, 0], { name: "Perguntas pendentes" }),
+    naoVazio("id", "Tem pergunta?", [440, 0]),
+    {
+      id: id(), name: "Montar pedido", type: "n8n-nodes-base.code", typeVersion: 2, position: [660, -20],
+      parameters: { mode: "runOnceForEachItem", jsCode: `${camadaFinanceira}\nreturn { json: { id: $json.id, pedido: montarPedidoFinanceiro($json.pergunta, $json.contexto) } };` },
+    },
+    {
+      id: id(), name: "Claude analisa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [880, -20],
+      credentials: credAnthropic, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST",
+        url: "https://api.anthropic.com/v1/messages",
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        sendHeaders: true,
+        headerParameters: { parameters: [{ name: "anthropic-version", value: "2023-06-01" }] },
+        sendBody: true,
+        specifyBody: "json",
+        jsonBody: "={{ JSON.stringify($json.pedido) }}",
+        options: { timeout: 60000 },
+      },
+    },
+    {
+      id: id(), name: "Ler análise", type: "n8n-nodes-base.code", typeVersion: 2, position: [1100, -20],
+      parameters: {
+        mode: "runOnceForEachItem",
+        jsCode: `${camadaFinanceira}\nconst r = lerRespostaFinanceiro($json);\nreturn { json: { id: $('Montar pedido').item.json.id, ...r } };`,
+      },
+    },
+    rpc("responder_analise", "={{ JSON.stringify({ p_id: $json.id, p_resposta: $json.resposta, p_ok: $json.ok }) }}", [1320, -20], { name: "Gravar resposta" }),
+  ],
+  connections: {
+    "A cada 4 segundos": { main: [[{ node: "Perguntas pendentes", type: "main", index: 0 }]] },
+    "Perguntas pendentes": { main: [[{ node: "Tem pergunta?", type: "main", index: 0 }]] },
+    "Tem pergunta?": { main: [[{ node: "Montar pedido", type: "main", index: 0 }], []] },
+    "Montar pedido": { main: [[{ node: "Claude analisa", type: "main", index: 0 }]] },
+    "Claude analisa": { main: [[{ node: "Ler análise", type: "main", index: 0 }]] },
+    "Ler análise": { main: [[{ node: "Gravar resposta", type: "main", index: 0 }]] },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
+};
+
 /* ── Fluxo 3: Telegram (mesmo cérebro, outro canal) ── */
 const codigoTelegram = `${interpretador}
 // ── n8n: mensagem do Telegram → ação ──
@@ -640,3 +692,4 @@ fs.writeFileSync(path.join(SAIDA, "lembretes-disparo.json"), JSON.stringify(disp
 fs.writeFileSync(path.join(SAIDA, "resumo-manha.json"), JSON.stringify(resumo, null, 2));
 fs.writeFileSync(path.join(SAIDA, "comandos-painel.json"), JSON.stringify(comandosPainel, null, 2));
 console.log("fluxos gerados em", SAIDA);
+fs.writeFileSync(path.join(SAIDA, "analise-financeira.json"), JSON.stringify(analiseFinanceira, null, 2));
