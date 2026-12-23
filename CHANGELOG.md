@@ -12,6 +12,9 @@ Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Cha
 ### Mudado
 - Movimento em que o Claude vê só sombra, luz ou folhas (`nada`) fica só no painel, sem mensagem no Telegram. Animal continua avisando, sem sirene.
 
+### Nota de operação
+- Na publicação, a API do n8n ignorou o filtro por nome e o fluxo `Casa - teste Home Assistant` foi sobrescrito por engano. Foi restaurado pelo histórico de versões (mesmo ID, webhook `casa-teste`). Para publicar, procurar fluxos pelo ID, nunca pelo filtro de nome.
+
 ## [0.23.1] - 2026-12-23
 
 ### Corrigido
