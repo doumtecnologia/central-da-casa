@@ -9,6 +9,8 @@ const INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto
 // Sol, sombra e vento podem deixar o sensor em "movimento" sem parar. Enquanto durar, olha de novo a cada 30 s
 // (o Claude descarta sombra em silêncio); senão quem passasse nesse meio tempo não seria visto.
 const REOLHAR_MS = 30_000;
+// Detector de uma câmera sem imagem por 2 min com o vigia ligado: avisa (Wi-Fi caiu ou alguém mexeu nela).
+const SEM_IMAGEM_MS = 120_000;
 
 function detectar(estados, memoria, agora = Date.now()) {
   const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));
@@ -19,6 +21,7 @@ function detectar(estados, memoria, agora = Date.now()) {
   const eventos = [];
   memoria.visto = memoria.visto || {};
   memoria.ultimoAviso = memoria.ultimoAviso || {};
+  memoria.semImagem = memoria.semImagem || {};
 
   if (memoria.modo !== undefined && memoria.modo !== vazia)
     eventos.push({
@@ -57,6 +60,20 @@ function detectar(estados, memoria, agora = Date.now()) {
     memoria.visto[id] = s.state;
     const interna = INTERNAS.some((n) => id.includes(n));
     const vigiando = vazia || (alarme && !interna);
+    if (sensor) {
+      const ondeCam = id.replace("binary_sensor.", "").replace(/^movimento_/, "");
+      const sem = memoria.semImagem[id];
+      if (vigiando && s.state === "unavailable") {
+        if (!sem) memoria.semImagem[id] = { desde: agora, avisou: false };
+        else if (!sem.avisou && agora - sem.desde >= SEM_IMAGEM_MS) {
+          sem.avisou = true;
+          eventos.push({ entity: id, texto: `📵 <b>Câmera ${ondeCam === "entrada" ? "da entrada" : ondeCam === "fundo" ? "do fundo" : ondeCam} sem imagem há 2 minutos.</b>\nPode ser o Wi-Fi ou alguém mexendo nela.`, camera: null });
+        }
+      } else if (sem) {
+        if (sem.avisou && vigiando) eventos.push({ entity: id, texto: `✅ A câmera ${ondeCam === "entrada" ? "da entrada" : ondeCam === "fundo" ? "do fundo" : ondeCam} voltou a ter imagem.`, camera: null });
+        delete memoria.semImagem[id];
+      }
+    }
     const continua = sensor && s.state === "on" && antes === "on";
     if (!vigiando || antes === undefined || (antes === s.state && !continua)) continue;
     const nome = (s.attributes || {}).friendly_name || id;
@@ -108,8 +125,9 @@ function montarPedidoVisao(local, imagens, mime = "image/jpeg") {
     type: "text",
     text:
       `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : "Foto"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +
-      'Responda só com JSON, sem mais nada: {"melhor":N,"categoria":"pessoa|animal|veiculo|nada|incerto","descricao":"uma frase curta em português do Brasil dizendo o que aparece"}. ' +
+      'Responda só com JSON, sem mais nada: {"melhor":N,"categoria":"pessoa|animal|veiculo|tampada|nada|incerto","descricao":"uma frase curta em português do Brasil dizendo o que aparece"}. ' +
       '"melhor" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +
+      'Use "tampada" se a câmera parecer coberta, virada para a parede, com algo na frente da lente ou com a imagem toda preta de repente. ' +
       'Use "nada" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use "incerto" se estiverem escuras ou borradas demais para saber. ' +
       "Não identifique pessoas pelo nome nem tente adivinhar quem são.",
   });
@@ -121,7 +139,7 @@ function lerVisao(resposta) {
   const m = /\{[\s\S]*\}/.exec(texto);
   try {
     const j = JSON.parse(m ? m[0] : "");
-    const categoria = ["pessoa", "animal", "veiculo", "nada", "incerto"].includes(j.categoria) ? j.categoria : "incerto";
+    const categoria = ["pessoa", "animal", "veiculo", "tampada", "nada", "incerto"].includes(j.categoria) ? j.categoria : "incerto";
     const descricao = String(j.descricao || "").replace(/\s+/g, " ").trim().slice(0, 200);
     const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;
     return { categoria, descricao, melhor };
@@ -142,8 +160,8 @@ function compor(ev, visao, visita) {
   if (v.categoria === "nada" && !v.falhou) return { soar: false, silencioso: true, texto: `Movimento ${ONDE(ev.local)} sem nada à vista · ${ev.hora}` };
   const falha = v.falhou && visao ? "\n⚠️ Não consegui analisar a foto." : "";
   if (ev.alarme) {
-    const soar = ["pessoa", "veiculo", "incerto"].includes(v.categoria);
-    const oque = v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : "movimento";
+    const soar = ["pessoa", "veiculo", "tampada", "incerto"].includes(v.categoria);
+    const oque = v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : v.categoria === "tampada" ? "câmera tampada" : "movimento";
     if (soar && ev.repetido)
       return { soar, texto: `🚨 <b>ALARME: ${oque} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\nMesmo alarme de agora há pouco (a sirene já tocou).` };
     if (!soar)
@@ -153,10 +171,10 @@ function compor(ev, visao, visita) {
       };
     return {
       soar,
-      texto: `🚨 <b>ALARME: ${v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : "movimento"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
+      texto: `🚨 <b>ALARME: ${oque} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
     };
   }
-  const titulo = v.categoria === "pessoa" ? "Pessoa" : v.categoria === "veiculo" ? "Veículo" : v.categoria === "animal" ? "Animal" : "Movimento";
+  const titulo = v.categoria === "tampada" ? "⚠️ Câmera tampada" : v.categoria === "pessoa" ? "Pessoa" : v.categoria === "veiculo" ? "Veículo" : v.categoria === "animal" ? "Animal" : "Movimento";
   return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}${falha}` };
 }
 

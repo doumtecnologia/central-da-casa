@@ -2,7 +2,7 @@
   "name": "Casa - lembretes (disparo)",
   "nodes": [
     {
-      "id": "7cb2639f-4652-488c-ab31-6f4ae23ec17a",
+      "id": "30b4b7d2-c875-44d4-af7a-7decbf7add14",
       "name": "A cada minuto",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "f9677f8f-7783-4dfc-8cdc-ed423b8de1eb",
+      "id": "8306d520-d70e-40b2-9570-6c85699c54ba",
       "name": "Lembretes vencidos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "06844bfd-f418-418e-9053-324fe9fc329f",
+      "id": "791a06e4-8fde-48e7-b3b3-ca9ec1688d8d",
       "name": "Tem lembrete?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "d0cc33ab-38e3-4bc6-9386-0c2054f1efdf",
+              "id": "66ae6f64-88eb-433d-99ae-81d528d0980b",
               "leftValue": "={{ $json.lembrete_id }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "8dc8f824-4bb6-41da-89d5-decfe55df59e",
+      "id": "5d672bcf-bf38-4d84-ba9c-32d92686a975",
       "name": "Tem Telegram?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -100,7 +100,7 @@
           },
           "conditions": [
             {
-              "id": "3b538629-9704-4d4d-b137-546de206444a",
+              "id": "0f8bff73-7c9f-453f-a8a9-cb092b8fb5ec",
               "leftValue": "={{ $json.telegram_id }}",
               "rightValue": "",
               "operator": {
@@ -116,7 +116,7 @@
       }
     },
     {
-      "id": "d5889bef-1f4a-47ac-be93-a81186173e06",
+      "id": "1ab77063-6f50-43dd-bd9b-b83629d4a19e",
       "name": "Lembrete no Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -141,7 +141,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "81a7d4af-816e-448a-8cbf-0066899a31a3",
+      "id": "e9003538-8090-48ec-99ec-8e7152166f31",
       "name": "Enviar lembrete",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -168,7 +168,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "fabbcd16-0b0b-4f66-a245-612ab021acc8",
+      "id": "a39ed49e-1d0a-4f84-918b-f388e5324da5",
       "name": "Comandos da casa",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -181,7 +181,7 @@
       }
     },
     {
-      "id": "9386a751-a90a-4499-bb25-d8815b2feed4",
+      "id": "c3e0c507-6cb7-4766-98d8-2d9f16c0ff56",
       "name": "Executar comando agendado",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -208,7 +208,7 @@
       }
     },
     {
-      "id": "4543e22a-a56a-4a9c-a246-4c1f205aa860",
+      "id": "df04c3ed-0083-41e1-b76b-6e7f2192e432",
       "name": "Marcar como enviado",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -234,7 +234,7 @@
       }
     },
     {
-      "id": "5afc06db-b6fd-4278-8a36-9bf494d6110b",
+      "id": "d1b3c93d-4a68-43c3-adca-e1dce6b0d421",
       "name": "Avisar na Alexa?",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -247,7 +247,7 @@
       }
     },
     {
-      "id": "739b5e96-cf4b-49e5-a121-3e089f1169fc",
+      "id": "42c4d3e4-c1f3-4f8a-8ad1-baec5624997e",
       "name": "Falar na Alexa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

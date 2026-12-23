@@ -143,3 +143,26 @@ test("sensor preso em movimento: olha de novo a cada 30 s", () => {
   assert.equal(detectar(e("on"), m, 20_000).length, 0);
   assert.equal(detectar(e("on"), m, 31_500).length, 1);
 });
+
+test("câmera sem imagem 2 min com o vigia ligado: avisa e depois diz que voltou", () => {
+  const m = {};
+  const e = (st) => [
+    { entity_id: "input_boolean.alarme_noite", state: "on", attributes: {} },
+    { entity_id: "binary_sensor.movimento_fundo", state: st, attributes: { device_class: "motion" } },
+  ];
+  detectar(e("off"), m, 0);
+  assert.equal(detectar(e("unavailable"), m, 1000).length, 0);
+  assert.equal(detectar(e("unavailable"), m, 60_000).length, 0);
+  const a = detectar(e("unavailable"), m, 122_000);
+  assert.equal(a.length, 1);
+  assert.match(a[0].texto, /do fundo sem imagem/);
+  assert.equal(detectar(e("unavailable"), m, 130_000).length, 0);
+  const v = detectar(e("off"), m, 140_000);
+  assert.match(v[0].texto, /voltou a ter imagem/);
+});
+
+test("câmera tampada toca a sirene", () => {
+  const r = compor({ local: "entrada", alarme: true, hora: "02:00", texto: "x" }, { categoria: "tampada", descricao: "imagem preta" }, null);
+  assert.equal(r.soar, true);
+  assert.match(r.texto, /câmera tampada/);
+});

@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.24.0] - 2026-12-23
+
+### Adicionado
+- **Câmera tampada**: o Claude agora reconhece câmera coberta, virada ou com a imagem preta de repente (`tampada`). Com o alarme ligado, toca a sirene.
+- **Câmera sem imagem**: com o vigia ligado, se o detector de uma câmera ficar 2 minutos sem imagem, chega um aviso ("pode ser o Wi-Fi ou alguém mexendo nela") e outro quando voltar. Sem sirene, para não acordar a casa por uma queda de Wi-Fi.
+
 ## [0.23.3] - 2026-12-23
 
 ### Mudado
