@@ -131,3 +131,15 @@ test("sombra não vira mensagem; falha do Claude é dita; alarme repetido não p
   const r = compor({ ...ev, repetido: true }, { categoria: "pessoa", descricao: "homem" }, null);
   assert.match(r.texto, /sirene já tocou/);
 });
+
+test("sensor preso em movimento: olha de novo a cada 30 s", () => {
+  const m = {};
+  const e = (st) => [
+    { entity_id: "input_boolean.alarme_noite", state: "on", attributes: {} },
+    { entity_id: "binary_sensor.movimento_entrada", state: st, attributes: { device_class: "motion" } },
+  ];
+  detectar(e("off"), m, 0);
+  assert.equal(detectar(e("on"), m, 1000).length, 1);
+  assert.equal(detectar(e("on"), m, 20_000).length, 0);
+  assert.equal(detectar(e("on"), m, 31_500).length, 1);
+});

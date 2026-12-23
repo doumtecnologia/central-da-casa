@@ -6,6 +6,9 @@
 const TIPOS_SENSOR = ["motion", "occupancy", "moving", "presence", "door", "opening", "window", "garage_door", "vibration", "sound", "tamper"];
 const INTERNAS = ["sala"]; // câmeras de dentro de casa: não vigiam com a família em casa
 const INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto
+// Sol, sombra e vento podem deixar o sensor em "movimento" sem parar. Enquanto durar, olha de novo a cada 30 s
+// (o Claude descarta sombra em silêncio); senão quem passasse nesse meio tempo não seria visto.
+const REOLHAR_MS = 30_000;
 
 function detectar(estados, memoria, agora = Date.now()) {
   const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));
@@ -54,11 +57,12 @@ function detectar(estados, memoria, agora = Date.now()) {
     memoria.visto[id] = s.state;
     const interna = INTERNAS.some((n) => id.includes(n));
     const vigiando = vazia || (alarme && !interna);
-    if (!vigiando || antes === undefined || antes === s.state) continue;
+    const continua = sensor && s.state === "on" && antes === "on";
+    if (!vigiando || antes === undefined || (antes === s.state && !continua)) continue;
     const nome = (s.attributes || {}).friendly_name || id;
 
     if (sensor && s.state === "on") {
-      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;
+      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < (continua ? REOLHAR_MS : INTERVALO_MIN_MS)) continue;
       memoria.ultimoAviso[id] = agora;
       const base = id.replace("binary_sensor.", "");
       // Foto: de preferência a câmera "_alerta" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.

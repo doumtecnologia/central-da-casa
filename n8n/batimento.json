@@ -2,7 +2,7 @@
   "name": "Casa - batimento",
   "nodes": [
     {
-      "id": "d1d50bbe-b49c-4319-99a6-70abb9bf63a6",
+      "id": "a4aea879-6d6b-4fa9-b919-acc93a4a6b79",
       "name": "A cada minuto",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "740baed9-37fc-4fdc-94e4-9f1f103adfd6",
+      "id": "f3a7e529-9a47-4b08-bdf6-49740cf3597d",
       "name": "Home Assistant responde?",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "66198428-a74d-4b68-ae5c-78533e5f12f8",
+      "id": "0618e698-50cd-4149-a166-228cf8187983",
       "name": "Bater",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -74,7 +74,7 @@
       }
     },
     {
-      "id": "96b3605b-0fc2-4bc1-a823-a6432412f1b0",
+      "id": "4db382bf-abae-44a4-9544-cc43f1a0497f",
       "name": "Voltou?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -92,7 +92,7 @@
           },
           "conditions": [
             {
-              "id": "75b6dc7c-ce44-4be9-9cbf-f0a86a06c029",
+              "id": "6f0c6fc7-6e03-4619-92d5-c9ab985de823",
               "leftValue": "={{ $json.voltou }}",
               "rightValue": true,
               "operator": {
@@ -108,7 +108,7 @@
       }
     },
     {
-      "id": "e7c5078c-a246-4fd4-8b6e-3190cecd5a3d",
+      "id": "44273e8f-ad15-42b6-9146-60043ecb08b5",
       "name": "Moradores",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -135,7 +135,7 @@
       "executeOnce": true
     },
     {
-      "id": "46d64e10-3777-4e7e-9145-41e8ab041cb3",
+      "id": "61c4058c-cc0e-4fd8-a784-0665a06437a3",
       "name": "Avisar que voltou",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

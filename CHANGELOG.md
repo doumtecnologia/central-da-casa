@@ -11,6 +11,8 @@ Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Cha
 
 - **"Não consegui analisar a foto"**: o modelo da visão raciocina antes de responder e gastava os 200 tokens só pensando. Limite subiu para 2000.
 
+- **Passou na frente e ninguém viu**: com sol e vento o sensor fica em "movimento" sem parar, e o vigia só olhava quando ele passava de parado para movimento. Agora, enquanto o movimento durar, olha de novo a cada 30 s.
+
 ### Mudado
 - Movimento em que o Claude vê só sombra, luz ou folhas (`nada`) fica só no painel, sem mensagem no Telegram. Animal continua avisando, sem sirene.
 
