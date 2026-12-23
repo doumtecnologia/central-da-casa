@@ -9,6 +9,8 @@ Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Cha
 - Alarme repetido (outra câmera logo depois) não promete mais a sirene: diz "a sirene já tocou".
 - Se o Claude não conseguir analisar, o aviso diz isso e usa a última foto, não a primeira (que às vezes chega borrada).
 
+- **"Não consegui analisar a foto"**: o modelo da visão raciocina antes de responder e gastava os 200 tokens só pensando. Limite subiu para 2000.
+
 ### Mudado
 - Movimento em que o Claude vê só sombra, luz ou folhas (`nada`) fica só no painel, sem mensagem no Telegram. Animal continua avisando, sem sirene.
 

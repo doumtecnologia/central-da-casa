@@ -89,7 +89,7 @@ function detectar(estados, memoria, agora = Date.now()) {
 }
 
 // ── Claude olhando a foto ────────────────────────────────────────────────────────
-const MODELO_VISAO = "claude-haiku-5-5";
+const MODELO_VISAO = "claude-haiku-5-5"; // ele pensa antes de responder: o limite de tokens precisa caber o raciocínio e o JSON
 const ONDE = (local) => (local === "entrada" ? "na entrada" : local === "fundo" ? "no fundo" : local === "sala" ? "na sala" : local ? "em " + local : "em casa");
 
 /** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */
@@ -109,7 +109,7 @@ function montarPedidoVisao(local, imagens, mime = "image/jpeg") {
       'Use "nada" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use "incerto" se estiverem escuras ou borradas demais para saber. ' +
       "Não identifique pessoas pelo nome nem tente adivinhar quem são.",
   });
-  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: "user", content: conteudo }] };
+  return { model: MODELO_VISAO, max_tokens: 2000, messages: [{ role: "user", content: conteudo }] };
 }
 
 function lerVisao(resposta) {

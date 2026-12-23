@@ -2,7 +2,7 @@
   "name": "Casa - Telegram entrada",
   "nodes": [
     {
-      "id": "c994a0e4-26c3-49c3-a36f-736d55b9ad84",
+      "id": "11fc3f0d-786f-4a9d-9512-62d51de67337",
       "name": "Mensagem no Telegram",
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.2,
@@ -10,7 +10,7 @@
         0,
         0
       ],
-      "webhookId": "fae4dffc-1ec0-4d1d-a391-173735f32285",
+      "webhookId": "37b10bb5-e3f2-4f90-9b8e-16288cad1363",
       "credentials": {
         "telegramApi": {
           "id": "",
@@ -25,7 +25,7 @@
       }
     },
     {
-      "id": "ec6eeb3c-2b0b-487b-b529-38727540ec16",
+      "id": "bf890f15-5c51-4e46-aa34-4577c5c4a4f5",
       "name": "Interpretar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -38,7 +38,7 @@
       }
     },
     {
-      "id": "247dc45d-8006-4dc4-887a-97121b0ab325",
+      "id": "e8ae777c-2bd0-40ef-81dc-bc90f7e96774",
       "name": "Rota",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
@@ -59,7 +59,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "cbf8b6f3-e136-45d7-96cc-75704bd603e8",
+                    "id": "53392c0c-9efc-439d-bef3-a49cc871b635",
                     "leftValue": "={{ $json.rota }}",
                     "rightValue": "vincular",
                     "operator": {
@@ -83,7 +83,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "bb1ea672-c688-4b0e-9be9-3dcea35c276b",
+                    "id": "cccb91e1-62de-4682-b1d2-084e12e0f6c1",
                     "leftValue": "={{ $json.rota }}",
                     "rightValue": "comando",
                     "operator": {
@@ -107,7 +107,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "016d7c13-7c55-4ca5-bc93-f0f33d8b152e",
+                    "id": "8a0ac3e7-a159-4900-86b0-75aac5e3b949",
                     "leftValue": "={{ $json.rota }}",
                     "rightValue": "resposta",
                     "operator": {
@@ -131,7 +131,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "cc19830a-9afc-419b-af98-552c57ae879d",
+                    "id": "47ab2a17-dcf4-4c23-b3a5-d01a53febe2b",
                     "leftValue": "={{ $json.rota }}",
                     "rightValue": "arquivo",
                     "operator": {
@@ -155,7 +155,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "ebab4b85-d40f-4a62-a544-bd0ac7b33005",
+                    "id": "e92a2582-32d7-402d-a38f-3c5232072aab",
                     "leftValue": "={{ $json.rota }}",
                     "rightValue": "audio",
                     "operator": {
@@ -175,7 +175,7 @@
       }
     },
     {
-      "id": "6ca6bd7b-388d-4299-9c50-d5bd1f0b4095",
+      "id": "ba3bd84a-0e4f-49f8-937c-b94c4c8eefcd",
       "name": "Ligar Telegram",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -201,7 +201,7 @@
       }
     },
     {
-      "id": "92752315-6942-4eb9-a3db-240f226f59a1",
+      "id": "0c12da70-8626-41dd-bad4-1b419b4b7b60",
       "name": "Gravar no Supabase",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -227,7 +227,7 @@
       }
     },
     {
-      "id": "9d052b55-c506-4c16-9cab-ac15f12d9ad9",
+      "id": "f39f13ec-a921-4204-b59c-7ad19df1f176",
       "name": "Formatar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -241,7 +241,7 @@
       }
     },
     {
-      "id": "cc66672d-868b-4d78-918c-4150f87c58a3",
+      "id": "9317dd3e-0635-4476-9c56-b72086dadd33",
       "name": "Pedir contato?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -259,7 +259,7 @@
           },
           "conditions": [
             {
-              "id": "9131f593-d0c7-44d4-b135-21211bb24152",
+              "id": "0e9ed776-9cd4-4aa0-a771-5d33eb786c0d",
               "leftValue": "={{ $json.pedir_contato }}",
               "rightValue": "",
               "operator": {
@@ -275,7 +275,7 @@
       }
     },
     {
-      "id": "79e7cd69-22d2-4a08-87e2-c837fd9cba87",
+      "id": "ad50db8a-d368-4996-8a46-e0f684d186d1",
       "name": "Responder com botão",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -320,7 +320,7 @@
       }
     },
     {
-      "id": "bd16e9ab-3e7b-4e92-85aa-a81145207b8c",
+      "id": "ebcb3499-d53e-4fc1-a531-8e6f62efbad5",
       "name": "Responder",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -344,7 +344,7 @@
       }
     },
     {
-      "id": "3c71fe36-b744-4a10-832b-fa604a808264",
+      "id": "583a2ab3-5620-440b-ae81-5bab479a81e4",
       "name": "Precisa de IA?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -362,7 +362,7 @@
           },
           "conditions": [
             {
-              "id": "e12af18d-9a8c-45ed-b678-34cbcee00dec",
+              "id": "1a849da7-d979-45e0-9746-1e9d0ea030ca",
               "leftValue": "={{ $json.acao.tipo }}",
               "rightValue": "desconhecido",
               "operator": {
@@ -377,7 +377,7 @@
       }
     },
     {
-      "id": "fc38360b-40a3-471e-9509-ba5dd4ce8406",
+      "id": "9a251ec7-06aa-4040-a4c1-6c94725e0b7e",
       "name": "Montar pedido IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -391,7 +391,7 @@
       }
     },
     {
-      "id": "b1083472-de34-4c2b-8163-c56704e8f325",
+      "id": "ce150229-aaca-49e0-848a-06c6ef1ed855",
       "name": "Claude",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -429,7 +429,7 @@
       }
     },
     {
-      "id": "16887547-b7e8-42b5-9e71-0bb2008e4dc9",
+      "id": "30b6bb6e-867a-4fea-97b4-556a18f6e1ee",
       "name": "Ler resposta do Claude",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -443,7 +443,7 @@
       }
     },
     {
-      "id": "5686b488-5a3e-4a1c-9b57-02ecc5ba928c",
+      "id": "a95f0d82-77ae-4469-bb99-9dacf395c81f",
       "name": "Comando para a Alexa?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -461,7 +461,7 @@
           },
           "conditions": [
             {
-              "id": "29a5f880-1d2b-48e0-bffe-a17a5d803090",
+              "id": "c0c77fc1-1e36-4ecf-b750-5896f0506fca",
               "leftValue": "={{ $json.alexa }}",
               "rightValue": "",
               "operator": {
@@ -477,7 +477,7 @@
       }
     },
     {
-      "id": "fd715b2d-1e6b-4c3c-957a-50c450bb41db",
+      "id": "5b2a8d0a-4f7f-4ab2-8059-b971522a78bc",
       "name": "Executar na Alexa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -504,7 +504,7 @@
       }
     },
     {
-      "id": "dfa8897a-e57b-465e-bc51-6d6beb1f1e92",
+      "id": "3d0d506b-f393-448d-864b-2fdc64e12f1e",
       "name": "Mudar modo da casa?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -522,7 +522,7 @@
           },
           "conditions": [
             {
-              "id": "b574d760-f2f3-449b-a3e0-6e84666c3cce",
+              "id": "e7985470-d114-487c-9a20-813ae333b6de",
               "leftValue": "={{ $json.ha_servico }}",
               "rightValue": "",
               "operator": {
@@ -538,7 +538,7 @@
       }
     },
     {
-      "id": "2d4052a2-7572-4bd2-8643-0d7533bbc4ea",
+      "id": "3f4b3f47-d064-41be-af26-bdebfce5c2c1",
       "name": "Chave casa vazia",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -565,7 +565,7 @@
       }
     },
     {
-      "id": "e49430e2-5ff6-451e-99d6-6bd2a7bfa4c6",
+      "id": "3a7d8628-60ed-4671-a935-499d9ce57a9a",
       "name": "É da casa? (áudio)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -591,7 +591,7 @@
       }
     },
     {
-      "id": "d5d655c6-dcf2-487e-8e03-4f89e67c21dc",
+      "id": "736f4db2-a7a6-48e0-b2d9-ea5d9a4868f0",
       "name": "Morador do áudio?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -609,7 +609,7 @@
           },
           "conditions": [
             {
-              "id": "47c03d29-9fef-41e8-b923-741e9c4eed34",
+              "id": "fc7f7fa7-d40b-4705-a9aa-e276e1d3daa9",
               "leftValue": "={{ $json.morador }}",
               "rightValue": true,
               "operator": {
@@ -625,7 +625,7 @@
       }
     },
     {
-      "id": "d4ca31f1-218c-44ca-b394-c8454a855066",
+      "id": "7bd42b84-c0c9-4e5c-80b0-ba62a20ea53b",
       "name": "Baixar áudio",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -648,7 +648,7 @@
       }
     },
     {
-      "id": "b7c3b8a7-fa7d-499a-9e72-e6df0c9da779",
+      "id": "9873ff1b-dd90-438a-8cd2-439e1fe0ad87",
       "name": "Preparar áudio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -662,7 +662,7 @@
       }
     },
     {
-      "id": "dbf277ee-e8f1-4112-b4a7-b57472ade326",
+      "id": "e61ae487-6185-4d21-8635-41f84a2a7162",
       "name": "Transcrever (Groq)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -711,7 +711,7 @@
       }
     },
     {
-      "id": "a97a331b-cb85-4b42-8960-9c32077a906a",
+      "id": "8ed96948-1e1c-49df-aae0-705b57c49182",
       "name": "Texto do áudio",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -725,7 +725,7 @@
       }
     },
     {
-      "id": "bd094d1c-26aa-447b-9601-29b248b98863",
+      "id": "a9273552-eae6-4967-a403-1a92f5e8c4c1",
       "name": "É da casa?",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -751,7 +751,7 @@
       }
     },
     {
-      "id": "7f61f0fd-2101-425f-90d3-90b1cb04970f",
+      "id": "efb5fcc7-551c-4d68-8a53-0fc9addbaf8f",
       "name": "Morador?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -769,7 +769,7 @@
           },
           "conditions": [
             {
-              "id": "ddbba315-78b8-43f2-8450-fdb4bcee65cc",
+              "id": "508d2a79-3ebd-43d6-87cc-28dab13a9200",
               "leftValue": "={{ $json.morador }}",
               "rightValue": true,
               "operator": {
@@ -785,7 +785,7 @@
       }
     },
     {
-      "id": "d99dd980-1b3d-4830-97cd-5b8de527a2dc",
+      "id": "b828b57d-18da-4106-a4d7-07ea21268414",
       "name": "Baixar arquivo",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -808,7 +808,7 @@
       }
     },
     {
-      "id": "d9782844-13cf-453f-85ce-fe01fde90c7d",
+      "id": "57d19dad-1d8f-4cea-9f45-233c3ddbf399",
       "name": "Montar pedido do arquivo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -821,7 +821,7 @@
       }
     },
     {
-      "id": "884d0c93-be86-46bf-8ca8-0b4c21261d09",
+      "id": "bc09ce5d-7f4f-4aef-8d4b-681f1325954e",
       "name": "Claude lê o arquivo",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -859,7 +859,7 @@
       }
     },
     {
-      "id": "5935061b-da08-4815-b624-a910b02fa876",
+      "id": "4e99b0f7-f5b3-4f62-b54d-8fe0981f1800",
       "name": "Ler conta",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
