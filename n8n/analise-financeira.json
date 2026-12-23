@@ -2,7 +2,7 @@
   "name": "Casa - análise financeira",
   "nodes": [
     {
-      "id": "3cece86c-8594-47ef-bb00-4934364aff79",
+      "id": "7ea7e699-78ec-4739-93f9-c0e145969adc",
       "name": "A cada 4 segundos",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "e54f35a8-b3fd-428f-a391-19ab7660b7d7",
+      "id": "32cb7b0e-41cb-48b9-8230-f3fe3393fbd7",
       "name": "Perguntas pendentes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "9cffb226-7988-4fcc-b7bd-9461fd03fd0f",
+      "id": "d1f36d5c-bea9-418a-a131-f9811cbbeab8",
       "name": "Tem pergunta?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "57e07d28-532d-4ed2-b869-34701f0a76a4",
+              "id": "531928ef-3581-4549-8cba-7c5c562095a4",
               "leftValue": "={{ $json.id }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "a2619e6b-0c48-41ef-845a-e58326e62e68",
+      "id": "65d499c9-fb83-45ae-aac3-c965046798e1",
       "name": "Montar pedido",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -96,7 +96,7 @@
       }
     },
     {
-      "id": "a9124016-fdf1-4267-a63d-02ed1e52cdb3",
+      "id": "186f4596-7e27-4363-8484-56cdbda3d88a",
       "name": "Claude analisa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -134,7 +134,7 @@
       }
     },
     {
-      "id": "738213cb-5ad3-49c0-a594-8b0e49ec1410",
+      "id": "b17e4671-d618-490b-850d-d525b625f028",
       "name": "Ler análise",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -148,7 +148,7 @@
       }
     },
     {
-      "id": "8d084cd3-0e7b-4943-b8ed-d3573ca37c6c",
+      "id": "7885cf49-e4a9-4ef1-b285-923a6253d16b",
       "name": "Gravar resposta",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -174,7 +174,7 @@
       }
     },
     {
-      "id": "7274ec06-3e20-4ed5-a591-bd9d5065e518",
+      "id": "79632d72-d75f-4886-8983-f4034569baf0",
       "name": "Perguntou no Telegram?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -192,7 +192,7 @@
           },
           "conditions": [
             {
-              "id": "e9cfd1ce-0879-4615-9bd2-a17ceb92db43",
+              "id": "d47869ec-2b29-475c-b4d8-abee6a6ddfec",
               "leftValue": "={{ $json.telegram_id }}",
               "rightValue": "",
               "operator": {
@@ -208,7 +208,7 @@
       }
     },
     {
-      "id": "f3fb7bd0-5724-4b86-bbce-e86bf83bb6fc",
+      "id": "74f2f08c-075c-4913-a272-d8514d0fc1d4",
       "name": "Responder no Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

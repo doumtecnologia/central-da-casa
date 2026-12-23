@@ -42,3 +42,5 @@ binary_sensor:
 # Simular presença (23/12/2026)
 # Ajudante input_boolean.simular_presenca (ligado). Automação coelho_simular_presenca: às 19h, com a casa vazia,
 # espera 0–45 min, pede à Alexa "liga a tv" e, 140–210 min depois, "desliga a tv".
+# Script coelho_alarme em modo single (não enfileira). Automação coelho_alarme_parar: alarme ou casa vazia → off
+# com o script rodando → script.turn_off e volume do Echo em 60%.

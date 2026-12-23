@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.23.1] - 2026-12-23
+
+### Corrigido
+- **Sirene continuava depois de desligar o alarme**:
+  - duas câmeras ao mesmo tempo viravam dois alarmes; agora é um alarme só a cada 2 minutos (`repetido`);
+  - a insistência só continua com o alarme ou a casa vazia ligados (migração 0019);
+  - o script da sirene não enfileira mais (`single`) e para na hora em que o alarme desliga (automação `coelho_alarme_parar`, que também devolve o volume do Echo).
+
 ## [0.23.0] - 2026-12-23
 
 ### Mudado

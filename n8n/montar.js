@@ -599,7 +599,7 @@ const vigia = {
       parameters: {
         conditions: {
           options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
-          conditions: [{ id: id(), leftValue: "={{ $json.alarme === true && $json.soar === true }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          conditions: [{ id: id(), leftValue: "={{ $json.alarme === true && $json.soar === true && $json.repetido !== true }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
           combinator: "and",
         },
         options: {},

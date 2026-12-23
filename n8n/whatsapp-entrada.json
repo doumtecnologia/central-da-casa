@@ -2,7 +2,7 @@
   "name": "Casa - WhatsApp entrada",
   "nodes": [
     {
-      "id": "930e5681-b692-43e9-a83b-fa3a9c9223fd",
+      "id": "f5407088-1a8f-488c-a62f-fa77c704b3fb",
       "name": "Verificação da Meta (GET)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -10,7 +10,7 @@
         0,
         0
       ],
-      "webhookId": "3bf9decb-a511-40bc-a31f-3b80d70bc935",
+      "webhookId": "672e76a5-b159-41d3-96a8-4a688d51c688",
       "parameters": {
         "httpMethod": "GET",
         "path": "__CAMINHO_WEBHOOK__",
@@ -19,7 +19,7 @@
       }
     },
     {
-      "id": "2d71905c-afa8-4bed-aef0-3585c46b2dc9",
+      "id": "f74d06dd-96d4-4f64-95d5-34b59e0881d2",
       "name": "Conferir token",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -32,7 +32,7 @@
       }
     },
     {
-      "id": "79a041a0-7c85-457b-b1a3-073734599687",
+      "id": "70d0bad7-164b-4b53-86ee-a7f8d3ac6a3d",
       "name": "Devolver desafio",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "e0d61a14-d0b9-49f5-a9da-cf03d1b6aedd",
+      "id": "41fd6978-7ad0-420e-ae3b-0cbce45e96d4",
       "name": "Mensagem recebida (POST)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -55,7 +55,7 @@
         0,
         220
       ],
-      "webhookId": "3799092b-4099-4f39-b3ce-d2b32e716d7e",
+      "webhookId": "93f44229-f310-4820-98e7-3f3d175a5534",
       "parameters": {
         "httpMethod": "POST",
         "path": "__CAMINHO_WEBHOOK__",
@@ -63,7 +63,7 @@
       }
     },
     {
-      "id": "3cf597e1-9b70-4037-b269-5dcfbb385495",
+      "id": "528e6644-7a9a-4ceb-9412-3e185cbda6b9",
       "name": "Interpretar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -76,7 +76,7 @@
       }
     },
     {
-      "id": "6744b4ba-9bcd-42d5-80c7-251fb495beec",
+      "id": "9c0e9675-c4db-4266-aa0e-e4c52528a7b5",
       "name": "Gravar no Supabase",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -102,7 +102,7 @@
       }
     },
     {
-      "id": "d5347604-eb55-42a7-a6b6-dece7c8f1940",
+      "id": "6eef30db-d5e8-47ef-8d47-78be30edfff9",
       "name": "Tem resposta?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -120,7 +120,7 @@
           },
           "conditions": [
             {
-              "id": "5bc15c2d-701d-447e-a619-5be1768bf882",
+              "id": "81c75c0f-3662-465b-924b-c76fd8f1ef12",
               "leftValue": "={{ $json.resposta }}",
               "rightValue": "",
               "operator": {
@@ -136,7 +136,7 @@
       }
     },
     {
-      "id": "6da3f14d-90dd-4395-877e-467327d74082",
+      "id": "e5928bd8-ff0d-4a45-86ab-e7a3baff967c",
       "name": "Responder no WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -162,7 +162,7 @@
       }
     },
     {
-      "id": "a331bffd-d3f2-4085-bfcd-700064d0a322",
+      "id": "ce86262b-c3f8-4558-a8f2-329988048721",
       "name": "Precisa de IA?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -180,7 +180,7 @@
           },
           "conditions": [
             {
-              "id": "e19128a7-8b56-4c6a-8b32-053bbdaf9a64",
+              "id": "d4c1d7c8-d8a9-4e1e-bd34-ef8ad25c9538",
               "leftValue": "={{ $json.acao.tipo }}",
               "rightValue": "desconhecido",
               "operator": {
@@ -195,7 +195,7 @@
       }
     },
     {
-      "id": "a3ef3272-2b40-4471-b327-123f0a2d55fb",
+      "id": "b210627e-31e7-4f2e-a465-b97cc13f2ed1",
       "name": "Montar pedido IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -209,7 +209,7 @@
       }
     },
     {
-      "id": "394a00bd-6b2a-425d-be6c-50c0f7dc9f29",
+      "id": "f664e94e-05bb-4dc5-be73-23ce912b23f6",
       "name": "Claude",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -247,7 +247,7 @@
       }
     },
     {
-      "id": "f7c56e29-266f-4375-8fc5-55accfcd4a65",
+      "id": "28f9d185-76a2-40c4-a2bf-ae782c132502",
       "name": "Ler resposta do Claude",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -261,7 +261,7 @@
       }
     },
     {
-      "id": "704a99ca-fbae-422f-b920-73e1474cc90c",
+      "id": "091e8618-8614-424c-806d-4011d5b53f22",
       "name": "Comando para a Alexa?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -279,7 +279,7 @@
           },
           "conditions": [
             {
-              "id": "2fb0fe5f-b537-4231-9972-f0a38bff8d62",
+              "id": "0e600877-b8ab-422f-a794-bb2264a883ef",
               "leftValue": "={{ $json.alexa }}",
               "rightValue": "",
               "operator": {
@@ -295,7 +295,7 @@
       }
     },
     {
-      "id": "de675746-1c99-4f8f-8b99-e38c63e58197",
+      "id": "f512a601-3c7d-4529-933d-1f0100504aa6",
       "name": "Executar na Alexa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

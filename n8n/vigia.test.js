@@ -108,3 +108,16 @@ test("campainha avisa sempre, com foto da entrada", () => {
   assert.match(compor(r[0], { categoria: "pessoa", descricao: "um entregador com uma caixa" }, null).texto, /Tocaram a campainha.*\n🧠 Um entregador/s);
   assert.equal(detectar(e("on"), m, 2000).length, 0);
 });
+
+test("duas câmeras juntas: um alarme só", () => {
+  const m = {};
+  const e = (a, b) => [
+    { entity_id: "input_boolean.alarme_noite", state: "on", attributes: {} },
+    { entity_id: "binary_sensor.movimento_entrada", state: a, attributes: { device_class: "motion" } },
+    { entity_id: "binary_sensor.movimento_fundo", state: b, attributes: { device_class: "motion" } },
+  ];
+  detectar(e("off", "off"), m, 0);
+  const r = detectar(e("on", "on"), m, 1000);
+  assert.equal(r.length, 2);
+  assert.deepEqual(r.map((x) => x.repetido), [false, true]);
+});

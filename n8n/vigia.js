@@ -65,8 +65,12 @@ function detectar(estados, memoria, agora = Date.now()) {
       const principal = cameras.filter((c) => !c.endsWith("_alerta")).find((c) => base.includes(c.replace("camera.", ""))) || null;
       const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;
       const local = principal ? principal.replace("camera.", "") : nome.replace(/^movimento\s+/i, "");
+      // Duas câmeras ao mesmo tempo = um alarme só (sirene e insistência uma vez a cada 2 min).
+      const repetido = memoria.ultimoAlarmeEm !== undefined && agora - memoria.ultimoAlarmeEm < 120_000;
+      if (!vazia && alarme && !repetido) memoria.ultimoAlarmeEm = agora;
       if (!vazia && alarme)
         eventos.push({
+          repetido,
           entity: id,
           texto: `🚨 <b>ALARME: movimento ${local === "entrada" ? "na entrada" : local === "fundo" ? "no fundo" : "em " + local}</b>\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
           camera,
@@ -81,7 +85,7 @@ function detectar(estados, memoria, agora = Date.now()) {
     }
   }
   const hora = new Date(agora).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  return eventos.map((e) => ({ alarme: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
+  return eventos.map((e) => ({ alarme: false, repetido: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
 }
 
 // ── Claude olhando a foto ────────────────────────────────────────────────────────
