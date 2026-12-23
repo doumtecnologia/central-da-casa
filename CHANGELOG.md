@@ -8,7 +8,8 @@ Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Cha
 - Painel (Casa → Segurança): "Casa no ar · último sinal às 12:05" (ou fora do ar, ou Home Assistant sem responder) e a lista de visitas combinadas.
 
 ### Manutenção
-- Home Assistant: backup completo antes de atualizar; Core 2026.12.2 → 2026.12.3 e Tailscale 0.32.1 → 0.32.2.
+- Home Assistant: backup completo antes de atualizar; Core 2026.12.2 → 2026.12.3 e Tailscale 0.32.1 → 0.32.2. Conferido depois: câmeras, detectores, ajudantes, script e automações de pé.
+- Backup automático do Home Assistant: todo domingo às 3h30, guardando os 4 últimos (só no próprio notebook por enquanto).
 
 ## [0.21.0] - 2026-12-23
 

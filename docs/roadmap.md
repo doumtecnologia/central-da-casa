@@ -22,3 +22,4 @@ Aviso de casa fora do ar, Claude olhando a foto, visitas combinadas, simular pre
 | Extrato do Santander e DDA no financeiro | alto | médio |
 | Mariana no bot e no painel no dia a dia | alto | baixo |
 | Tablet como central fixa (painel + câmeras + alarme) | alto | baixo |
+| Cópia dos backups do Home Assistant fora do notebook (Google Drive) | alto | baixo |
