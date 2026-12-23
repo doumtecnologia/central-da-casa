@@ -556,7 +556,7 @@ const vigia = {
       id: id(), name: "Compor com foto", type: "n8n-nodes-base.code", typeVersion: 2, position: [1980, -100],
       parameters: {
         mode: "runOnceForAllItems",
-        jsCode: `${camadaVigia}\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it, i) => {\n  const antes = $('Pedir olhar').itemMatching(i);\n  const ev = antes.json.evento;\n  const visao = antes.json.pedido ? lerVisao(it.json) : null;\n  const c = compor(ev, visao, visita);\n  const b = antes.binary || {};\n  const escolhida = b['f' + (((visao && visao.melhor) || 1) - 1)] || b.f0;\n  return { json: { ...ev, ...c, visao }, binary: escolhida ? { data: escolhida } : {}, pairedItem: i };\n});`,
+        jsCode: `${camadaVigia}\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it, i) => {\n  const antes = $('Pedir olhar').itemMatching(i);\n  const ev = antes.json.evento;\n  const visao = antes.json.pedido ? lerVisao(it.json) : null;\n  const c = compor(ev, visao, visita);\n  const b = antes.binary || {};\n  const ultima = 'f' + (Math.max(antes.json.fotos, 1) - 1);\n  const escolhida = (visao && visao.melhor ? b['f' + (visao.melhor - 1)] : b[ultima]) || b[ultima] || b.f0;\n  return { json: { ...ev, ...c, visao }, binary: escolhida ? { data: escolhida } : {}, pairedItem: i };\n});`,
       },
     },
     {
@@ -570,7 +570,7 @@ const vigia = {
       id: id(), name: "Para cada morador", type: "n8n-nodes-base.code", typeVersion: 2, position: [2200, 0],
       parameters: {
         mode: "runOnceForAllItems",
-        jsCode: "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn $input.all().flatMap((it) => gente.map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));",
+        jsCode: "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn $input.all().filter((it) => !it.json.silencioso).flatMap((it) => gente.map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));",
       },
     },
     {
@@ -643,6 +643,33 @@ const vigia = {
     "Insistir de novo?": { main: [[{ node: "Insistir (3ª vez)", type: "main", index: 0 }], []] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
+};
+
+/* Vigia em duas partes. A checagem a cada 2 s fica rápida (menos de 1 s) e guarda a memória antes da próxima rodada;
+   fotos, Claude, Telegram e sirene vão para "Casa - vigia avisos", chamado sem esperar.
+   Antes, cada rodada levava ~6 s, várias corriam juntas e o mesmo evento saía repetido. */
+const FICAM_NA_CHECAGEM = new Set(["A cada 2 segundos", "Estados do Home Assistant", "Detectar", "Guardar alerta", "Mudou o modo?", "Espelhar no banco"]);
+const vigiaAvisos = {
+  name: "Casa - vigia avisos",
+  nodes: [
+    { id: id(), name: "Eventos do vigia", type: "n8n-nodes-base.executeWorkflowTrigger", typeVersion: 1.1, position: [440, 0], parameters: { inputSource: "passthrough" } },
+    ...vigia.nodes.filter((n) => !FICAM_NA_CHECAGEM.has(n.name)),
+  ],
+  connections: Object.fromEntries(Object.entries(vigia.connections).filter(([k]) => !FICAM_NA_CHECAGEM.has(k))),
+  settings: vigia.settings,
+};
+vigiaAvisos.connections["Eventos do vigia"] = { main: [[{ node: "Contexto", type: "main", index: 0 }]] };
+vigiaAvisos.nodes.find((n) => n.name === "Eventos").parameters.jsCode = "return $('Eventos do vigia').all().map((i) => ({ json: i.json }));";
+vigia.nodes = [
+  ...vigia.nodes.filter((n) => FICAM_NA_CHECAGEM.has(n.name)),
+  {
+    id: id(), name: "Avisar (sem esperar)", type: "n8n-nodes-base.executeWorkflow", typeVersion: 1.2, position: [660, 0],
+    parameters: { source: "database", workflowId: { __rl: true, value: "__VIGIA_AVISOS_ID__", mode: "id" }, mode: "once", options: { waitForSubWorkflow: false } },
+  },
+];
+vigia.connections = Object.fromEntries(Object.entries(vigia.connections).filter(([k]) => FICAM_NA_CHECAGEM.has(k)));
+vigia.connections.Detectar = {
+  main: [[{ node: "Avisar (sem esperar)", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "Mudou o modo?", type: "main", index: 0 }]],
 };
 
 /* ── Fluxo 9: batimento — a cada minuto diz ao Supabase que o notebook está vivo e se o HA responde ── */
@@ -950,5 +977,6 @@ fs.writeFileSync(path.join(SAIDA, "comandos-painel.json"), JSON.stringify(comand
 console.log("fluxos gerados em", SAIDA);
 fs.writeFileSync(path.join(SAIDA, "analise-financeira.json"), JSON.stringify(analiseFinanceira, null, 2));
 fs.writeFileSync(path.join(SAIDA, "vigia.json"), JSON.stringify(vigia, null, 2));
+fs.writeFileSync(path.join(SAIDA, "vigia-avisos.json"), JSON.stringify(vigiaAvisos, null, 2));
 fs.writeFileSync(path.join(SAIDA, "alarme-pergunta.json"), JSON.stringify(alarmePergunta, null, 2));
 fs.writeFileSync(path.join(SAIDA, "batimento.json"), JSON.stringify(batimento, null, 2));

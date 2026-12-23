@@ -122,7 +122,7 @@ function lerVisao(resposta) {
     const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;
     return { categoria, descricao, melhor };
   } catch {
-    return { categoria: "incerto", descricao: "", melhor: 1 };
+    return { categoria: "incerto", descricao: "", melhor: 0, falhou: true };
   }
 }
 
@@ -134,8 +134,14 @@ function compor(ev, visao, visita) {
   const quem = visita ? `\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : "";
   if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };
   if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };
+  // Sombra, luz, folhas: fica só no painel, sem mensagem.
+  if (v.categoria === "nada" && !v.falhou) return { soar: false, silencioso: true, texto: `Movimento ${ONDE(ev.local)} sem nada à vista · ${ev.hora}` };
+  const falha = v.falhou && visao ? "\n⚠️ Não consegui analisar a foto." : "";
   if (ev.alarme) {
     const soar = ["pessoa", "veiculo", "incerto"].includes(v.categoria);
+    const oque = v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : "movimento";
+    if (soar && ev.repetido)
+      return { soar, texto: `🚨 <b>ALARME: ${oque} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\nMesmo alarme de agora há pouco (a sirene já tocou).` };
     if (!soar)
       return {
         soar,
@@ -143,11 +149,11 @@ function compor(ev, visao, visita) {
       };
     return {
       soar,
-      texto: `🚨 <b>ALARME: ${v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : "movimento"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
+      texto: `🚨 <b>ALARME: ${v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : "movimento"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
     };
   }
   const titulo = v.categoria === "pessoa" ? "Pessoa" : v.categoria === "veiculo" ? "Veículo" : v.categoria === "animal" ? "Animal" : "Movimento";
-  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}` };
+  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}${falha}` };
 }
 
 if (typeof module !== "undefined") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { detectar } = require("./vigia.js");
+const { detectar, compor, lerVisao } = require("./vigia.js");
 
 const est = (modo, mov, cam = "idle") => [
   { entity_id: "input_boolean.casa_vazia", state: modo, attributes: {} },
@@ -120,4 +120,14 @@ test("duas câmeras juntas: um alarme só", () => {
   const r = detectar(e("on", "on"), m, 1000);
   assert.equal(r.length, 2);
   assert.deepEqual(r.map((x) => x.repetido), [false, true]);
+});
+
+test("sombra não vira mensagem; falha do Claude é dita; alarme repetido não promete sirene", () => {
+  const ev = { local: "fundo", alarme: true, hora: "13:00", texto: "x" };
+  assert.equal(compor(ev, { categoria: "nada", descricao: "sombra" }, null).silencioso, true);
+  const f = compor(ev, lerVisao({ type: "error" }), null);
+  assert.equal(f.soar, true);
+  assert.match(f.texto, /Não consegui analisar/);
+  const r = compor({ ...ev, repetido: true }, { categoria: "pessoa", descricao: "homem" }, null);
+  assert.match(r.texto, /sirene já tocou/);
 });

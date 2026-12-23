@@ -2,7 +2,7 @@
   "name": "Casa - vigia (casa vazia)",
   "nodes": [
     {
-      "id": "0f49c14f-c01c-44ae-a3c8-15e839439bfb",
+      "id": "f2ce73f4-15c9-43cf-9304-672fff950c5b",
       "name": "A cada 2 segundos",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "e0f6ee42-96ec-42ad-a437-b85d5812f3e1",
+      "id": "0cda0243-e558-4361-ad19-0a230739e078",
       "name": "Estados do Home Assistant",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "63e921e1-e5cd-45a7-9701-e874dcda7c77",
+      "id": "a719f7de-099b-4c31-b23e-eac35238825a",
       "name": "Detectar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -57,11 +57,11 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Coelho vigia: transforma mudanças do Home Assistant em avisos.\n// Casa vazia (input_boolean.casa_vazia): todas as câmeras. Alarme da noite (input_boolean.alarme_noite): só as de fora,\n// e o aviso vira alarme (sirene, Alexa, ligação se ninguém responder).\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera, alarme, local }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERNAS = [\"sala\"]; // câmeras de dentro de casa: não vigiam com a família em casa\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const ligado = (id) => (por[id] ? por[id].state === \"on\" : false);\n  const vazia = ligado(\"input_boolean.casa_vazia\");\n  const alarme = ligado(\"input_boolean.alarme_noite\");\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== vazia)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: vazia ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.modo = vazia;\n  if (memoria.alarme !== undefined && memoria.alarme !== alarme)\n    eventos.push({\n      entity: \"input_boolean.alarme_noite\",\n      texto: alarme ? \"🚨 Alarme da noite ligado: entrada e fundo vigiando.\" : \"🌅 Alarme da noite desligado.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.alarme = alarme;\n\n  // Campainha (Allo): vale sempre, com ou sem modo ligado. Foto da entrada.\n  const camp = por[\"input_boolean.campainha_tocou\"];\n  if (camp) {\n    const antes = memoria.campainha;\n    memoria.campainha = camp.state;\n    if (antes === \"off\" && camp.state === \"on\") {\n      const cam = cameras.includes(\"camera.entrada_alerta\") ? \"camera.entrada_alerta\" : cameras.includes(\"camera.entrada\") ? \"camera.entrada\" : null;\n      eventos.push({ entity: \"input_boolean.campainha_tocou\", texto: \"🔔 Tocaram a campainha\", camera: cam, local: \"entrada\", campainha: true });\n    }\n  }\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    const interna = INTERNAS.some((n) => id.includes(n));\n    const vigiando = vazia || (alarme && !interna);\n    if (!vigiando || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      // Foto: de preferência a câmera \"_alerta\" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.\n      const principal = cameras.filter((c) => !c.endsWith(\"_alerta\")).find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;\n      const local = principal ? principal.replace(\"camera.\", \"\") : nome.replace(/^movimento\\s+/i, \"\");\n      // Duas câmeras ao mesmo tempo = um alarme só (sirene e insistência uma vez a cada 2 min).\n      const repetido = memoria.ultimoAlarmeEm !== undefined && agora - memoria.ultimoAlarmeEm < 120_000;\n      if (!vazia && alarme && !repetido) memoria.ultimoAlarmeEm = agora;\n      if (!vazia && alarme)\n        eventos.push({\n          repetido,\n          entity: id,\n          texto: `🚨 <b>ALARME: movimento ${local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : \"em \" + local}</b>\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n          camera,\n          alarme: true,\n          local,\n        });\n      else eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ alarme: false, repetido: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\\n|$)/, ` · ${hora}$1`) }));\n}\n\n// ── Claude olhando a foto ────────────────────────────────────────────────────────\nconst MODELO_VISAO = \"claude-haiku-5-5\";\nconst ONDE = (local) => (local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : local === \"sala\" ? \"na sala\" : local ? \"em \" + local : \"em casa\");\n\n/** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */\nfunction montarPedidoVisao(local, imagens, mime = \"image/jpeg\") {\n  const lista = (Array.isArray(imagens) ? imagens : [{ base64: imagens, mime }]).filter((i) => i && i.base64).slice(0, 3);\n  const conteudo = [];\n  lista.forEach((img, i) => {\n    if (lista.length > 1) conteudo.push({ type: \"text\", text: `Foto ${i + 1}:` });\n    conteudo.push({ type: \"image\", source: { type: \"base64\", media_type: img.mime || \"image/jpeg\", data: img.base64 } });\n  });\n  conteudo.push({\n    type: \"text\",\n    text:\n      `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : \"Foto\"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +\n      'Responda só com JSON, sem mais nada: {\"melhor\":N,\"categoria\":\"pessoa|animal|veiculo|nada|incerto\",\"descricao\":\"uma frase curta em português do Brasil dizendo o que aparece\"}. ' +\n      '\"melhor\" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +\n      'Use \"nada\" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use \"incerto\" se estiverem escuras ou borradas demais para saber. ' +\n      \"Não identifique pessoas pelo nome nem tente adivinhar quem são.\",\n  });\n  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: \"user\", content: conteudo }] };\n}\n\nfunction lerVisao(resposta) {\n  const texto = ((resposta && resposta.content) || []).filter((b) => b && b.type === \"text\").map((b) => b.text).join(\"\");\n  const m = /\\{[\\s\\S]*\\}/.exec(texto);\n  try {\n    const j = JSON.parse(m ? m[0] : \"\");\n    const categoria = [\"pessoa\", \"animal\", \"veiculo\", \"nada\", \"incerto\"].includes(j.categoria) ? j.categoria : \"incerto\";\n    const descricao = String(j.descricao || \"\").replace(/\\s+/g, \" \").trim().slice(0, 200);\n    const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;\n    return { categoria, descricao, melhor };\n  } catch {\n    return { categoria: \"incerto\", descricao: \"\", melhor: 1 };\n  }\n}\n\n/** Texto final do aviso e se o alarme deve tocar a sirene. `visao` pode faltar (sem foto ou erro). */\nfunction compor(ev, visao, visita) {\n  const esc = (t) => String(t).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\n  const v = visao || { categoria: \"incerto\", descricao: \"\" };\n  const olhar = v.descricao ? `\\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : \"\";\n  const quem = visita ? `\\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : \"\";\n  if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };\n  if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };\n  if (ev.alarme) {\n    const soar = [\"pessoa\", \"veiculo\", \"incerto\"].includes(v.categoria);\n    if (!soar)\n      return {\n        soar,\n        texto: `🌙 Alarme: movimento ${ONDE(ev.local)} · ${ev.hora}${olhar}\\nParece ${v.categoria === \"animal\" ? \"só um animal\" : \"nada demais\"}, então não toquei a sirene.`,\n      };\n    return {\n      soar,\n      texto: `🚨 <b>ALARME: ${v.categoria === \"veiculo\" ? \"veículo\" : v.categoria === \"pessoa\" ? \"pessoa\" : \"movimento\"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n    };\n  }\n  const titulo = v.categoria === \"pessoa\" ? \"Pessoa\" : v.categoria === \"veiculo\" ? \"Veículo\" : v.categoria === \"animal\" ? \"Animal\" : \"Movimento\";\n  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}` };\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };\n\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));"
+        "jsCode": "// Coelho vigia: transforma mudanças do Home Assistant em avisos.\n// Casa vazia (input_boolean.casa_vazia): todas as câmeras. Alarme da noite (input_boolean.alarme_noite): só as de fora,\n// e o aviso vira alarme (sirene, Alexa, ligação se ninguém responder).\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera, alarme, local }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERNAS = [\"sala\"]; // câmeras de dentro de casa: não vigiam com a família em casa\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const ligado = (id) => (por[id] ? por[id].state === \"on\" : false);\n  const vazia = ligado(\"input_boolean.casa_vazia\");\n  const alarme = ligado(\"input_boolean.alarme_noite\");\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== vazia)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: vazia ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.modo = vazia;\n  if (memoria.alarme !== undefined && memoria.alarme !== alarme)\n    eventos.push({\n      entity: \"input_boolean.alarme_noite\",\n      texto: alarme ? \"🚨 Alarme da noite ligado: entrada e fundo vigiando.\" : \"🌅 Alarme da noite desligado.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.alarme = alarme;\n\n  // Campainha (Allo): vale sempre, com ou sem modo ligado. Foto da entrada.\n  const camp = por[\"input_boolean.campainha_tocou\"];\n  if (camp) {\n    const antes = memoria.campainha;\n    memoria.campainha = camp.state;\n    if (antes === \"off\" && camp.state === \"on\") {\n      const cam = cameras.includes(\"camera.entrada_alerta\") ? \"camera.entrada_alerta\" : cameras.includes(\"camera.entrada\") ? \"camera.entrada\" : null;\n      eventos.push({ entity: \"input_boolean.campainha_tocou\", texto: \"🔔 Tocaram a campainha\", camera: cam, local: \"entrada\", campainha: true });\n    }\n  }\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    const interna = INTERNAS.some((n) => id.includes(n));\n    const vigiando = vazia || (alarme && !interna);\n    if (!vigiando || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      // Foto: de preferência a câmera \"_alerta\" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.\n      const principal = cameras.filter((c) => !c.endsWith(\"_alerta\")).find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;\n      const local = principal ? principal.replace(\"camera.\", \"\") : nome.replace(/^movimento\\s+/i, \"\");\n      // Duas câmeras ao mesmo tempo = um alarme só (sirene e insistência uma vez a cada 2 min).\n      const repetido = memoria.ultimoAlarmeEm !== undefined && agora - memoria.ultimoAlarmeEm < 120_000;\n      if (!vazia && alarme && !repetido) memoria.ultimoAlarmeEm = agora;\n      if (!vazia && alarme)\n        eventos.push({\n          repetido,\n          entity: id,\n          texto: `🚨 <b>ALARME: movimento ${local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : \"em \" + local}</b>\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n          camera,\n          alarme: true,\n          local,\n        });\n      else eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ alarme: false, repetido: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\\n|$)/, ` · ${hora}$1`) }));\n}\n\n// ── Claude olhando a foto ────────────────────────────────────────────────────────\nconst MODELO_VISAO = \"claude-haiku-5-5\";\nconst ONDE = (local) => (local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : local === \"sala\" ? \"na sala\" : local ? \"em \" + local : \"em casa\");\n\n/** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */\nfunction montarPedidoVisao(local, imagens, mime = \"image/jpeg\") {\n  const lista = (Array.isArray(imagens) ? imagens : [{ base64: imagens, mime }]).filter((i) => i && i.base64).slice(0, 3);\n  const conteudo = [];\n  lista.forEach((img, i) => {\n    if (lista.length > 1) conteudo.push({ type: \"text\", text: `Foto ${i + 1}:` });\n    conteudo.push({ type: \"image\", source: { type: \"base64\", media_type: img.mime || \"image/jpeg\", data: img.base64 } });\n  });\n  conteudo.push({\n    type: \"text\",\n    text:\n      `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : \"Foto\"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +\n      'Responda só com JSON, sem mais nada: {\"melhor\":N,\"categoria\":\"pessoa|animal|veiculo|nada|incerto\",\"descricao\":\"uma frase curta em português do Brasil dizendo o que aparece\"}. ' +\n      '\"melhor\" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +\n      'Use \"nada\" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use \"incerto\" se estiverem escuras ou borradas demais para saber. ' +\n      \"Não identifique pessoas pelo nome nem tente adivinhar quem são.\",\n  });\n  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: \"user\", content: conteudo }] };\n}\n\nfunction lerVisao(resposta) {\n  const texto = ((resposta && resposta.content) || []).filter((b) => b && b.type === \"text\").map((b) => b.text).join(\"\");\n  const m = /\\{[\\s\\S]*\\}/.exec(texto);\n  try {\n    const j = JSON.parse(m ? m[0] : \"\");\n    const categoria = [\"pessoa\", \"animal\", \"veiculo\", \"nada\", \"incerto\"].includes(j.categoria) ? j.categoria : \"incerto\";\n    const descricao = String(j.descricao || \"\").replace(/\\s+/g, \" \").trim().slice(0, 200);\n    const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;\n    return { categoria, descricao, melhor };\n  } catch {\n    return { categoria: \"incerto\", descricao: \"\", melhor: 0, falhou: true };\n  }\n}\n\n/** Texto final do aviso e se o alarme deve tocar a sirene. `visao` pode faltar (sem foto ou erro). */\nfunction compor(ev, visao, visita) {\n  const esc = (t) => String(t).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\n  const v = visao || { categoria: \"incerto\", descricao: \"\" };\n  const olhar = v.descricao ? `\\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : \"\";\n  const quem = visita ? `\\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : \"\";\n  if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };\n  if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };\n  // Sombra, luz, folhas: fica só no painel, sem mensagem.\n  if (v.categoria === \"nada\" && !v.falhou) return { soar: false, silencioso: true, texto: `Movimento ${ONDE(ev.local)} sem nada à vista · ${ev.hora}` };\n  const falha = v.falhou && visao ? \"\\n⚠️ Não consegui analisar a foto.\" : \"\";\n  if (ev.alarme) {\n    const soar = [\"pessoa\", \"veiculo\", \"incerto\"].includes(v.categoria);\n    const oque = v.categoria === \"veiculo\" ? \"veículo\" : v.categoria === \"pessoa\" ? \"pessoa\" : \"movimento\";\n    if (soar && ev.repetido)\n      return { soar, texto: `🚨 <b>ALARME: ${oque} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\\nMesmo alarme de agora há pouco (a sirene já tocou).` };\n    if (!soar)\n      return {\n        soar,\n        texto: `🌙 Alarme: movimento ${ONDE(ev.local)} · ${ev.hora}${olhar}\\nParece ${v.categoria === \"animal\" ? \"só um animal\" : \"nada demais\"}, então não toquei a sirene.`,\n      };\n    return {\n      soar,\n      texto: `🚨 <b>ALARME: ${v.categoria === \"veiculo\" ? \"veículo\" : v.categoria === \"pessoa\" ? \"pessoa\" : \"movimento\"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}${falha}\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n    };\n  }\n  const titulo = v.categoria === \"pessoa\" ? \"Pessoa\" : v.categoria === \"veiculo\" ? \"Veículo\" : v.categoria === \"animal\" ? \"Animal\" : \"Movimento\";\n  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}${falha}` };\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };\n\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));"
       }
     },
     {
-      "id": "59b666c0-ce82-4f28-ab61-852b0a23a4be",
+      "id": "9a464613-72c4-4f78-9401-459be26b6fb4",
       "name": "Guardar alerta",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -87,7 +87,7 @@
       }
     },
     {
-      "id": "48a48f91-c186-4c6f-b38e-468519c3dd8b",
+      "id": "f6696aa2-8475-44f4-b09d-41c8222b038a",
       "name": "Mudou o modo?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -105,7 +105,7 @@
           },
           "conditions": [
             {
-              "id": "4e12e52d-4e97-49e6-b464-876f1cebb922",
+              "id": "a7e57ef6-3765-4676-ae3f-b067d5e9d846",
               "leftValue": "={{ $json.modos ? 'sim' : '' }}",
               "rightValue": "",
               "operator": {
@@ -121,7 +121,7 @@
       }
     },
     {
-      "id": "c7facc5f-73ff-44c6-b97a-c19bfc816d00",
+      "id": "a69fe0ec-bfb9-4aae-beb1-e87aa967edfb",
       "name": "Espelhar no banco",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -147,609 +147,26 @@
       }
     },
     {
-      "id": "59c41e44-c854-487d-ba5d-36427e4cb3fc",
-      "name": "Contexto",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "id": "b7c27e2b-7a58-4632-8395-1a7a7f19caa3",
+      "name": "Avisar (sem esperar)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
       "position": [
         660,
         0
       ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Supabase casa"
-        }
-      },
       "parameters": {
-        "method": "POST",
-        "url": "__SUPABASE_URL__/rest/v1/rpc/contexto_vigia",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "{}",
-        "options": {}
-      },
-      "executeOnce": true
-    },
-    {
-      "id": "ea034a01-ded8-491a-8b45-f53e91e327ca",
-      "name": "Eventos",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        880,
-        0
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return $('Detectar').all().map((i) => ({ json: i.json }));"
-      }
-    },
-    {
-      "id": "c40f0507-beda-4295-8090-66e0318f1a9d",
-      "name": "Tem câmera?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1100,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "1db2e7d5-eebc-4e85-8496-a3e09888db1f",
-              "leftValue": "={{ $json.camera }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "__VIGIA_AVISOS_ID__",
+          "mode": "id"
         },
-        "options": {}
-      }
-    },
-    {
-      "id": "96a5cdf2-90e5-4d1f-94f6-246ddc3a5186",
-      "name": "Três fotos",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1320,
-        -100
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "return $input.all().flatMap((it, i) => [0, 1, 2].map((k) => ({ json: { ...it.json, _ev: i, _seq: k }, pairedItem: i })));"
-      }
-    },
-    {
-      "id": "2da13a82-4e2f-4ebf-b72a-2b721d616825",
-      "name": "Foto da câmera",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1540,
-        -100
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "HA token"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "GET",
-        "url": "=__HA_URL__/api/camera_proxy/{{ $json.camera }}",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "mode": "once",
         "options": {
-          "timeout": 15000,
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 500
-            }
-          },
-          "response": {
-            "response": {
-              "responseFormat": "file"
-            }
-          }
+          "waitForSubWorkflow": false
         }
       }
-    },
-    {
-      "id": "a1eed60f-b0cc-4225-a7fc-daf0bf563d80",
-      "name": "Pedir olhar",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1760,
-        -100
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "// Coelho vigia: transforma mudanças do Home Assistant em avisos.\n// Casa vazia (input_boolean.casa_vazia): todas as câmeras. Alarme da noite (input_boolean.alarme_noite): só as de fora,\n// e o aviso vira alarme (sirene, Alexa, ligação se ninguém responder).\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera, alarme, local }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERNAS = [\"sala\"]; // câmeras de dentro de casa: não vigiam com a família em casa\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const ligado = (id) => (por[id] ? por[id].state === \"on\" : false);\n  const vazia = ligado(\"input_boolean.casa_vazia\");\n  const alarme = ligado(\"input_boolean.alarme_noite\");\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== vazia)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: vazia ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.modo = vazia;\n  if (memoria.alarme !== undefined && memoria.alarme !== alarme)\n    eventos.push({\n      entity: \"input_boolean.alarme_noite\",\n      texto: alarme ? \"🚨 Alarme da noite ligado: entrada e fundo vigiando.\" : \"🌅 Alarme da noite desligado.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.alarme = alarme;\n\n  // Campainha (Allo): vale sempre, com ou sem modo ligado. Foto da entrada.\n  const camp = por[\"input_boolean.campainha_tocou\"];\n  if (camp) {\n    const antes = memoria.campainha;\n    memoria.campainha = camp.state;\n    if (antes === \"off\" && camp.state === \"on\") {\n      const cam = cameras.includes(\"camera.entrada_alerta\") ? \"camera.entrada_alerta\" : cameras.includes(\"camera.entrada\") ? \"camera.entrada\" : null;\n      eventos.push({ entity: \"input_boolean.campainha_tocou\", texto: \"🔔 Tocaram a campainha\", camera: cam, local: \"entrada\", campainha: true });\n    }\n  }\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    const interna = INTERNAS.some((n) => id.includes(n));\n    const vigiando = vazia || (alarme && !interna);\n    if (!vigiando || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      // Foto: de preferência a câmera \"_alerta\" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.\n      const principal = cameras.filter((c) => !c.endsWith(\"_alerta\")).find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;\n      const local = principal ? principal.replace(\"camera.\", \"\") : nome.replace(/^movimento\\s+/i, \"\");\n      // Duas câmeras ao mesmo tempo = um alarme só (sirene e insistência uma vez a cada 2 min).\n      const repetido = memoria.ultimoAlarmeEm !== undefined && agora - memoria.ultimoAlarmeEm < 120_000;\n      if (!vazia && alarme && !repetido) memoria.ultimoAlarmeEm = agora;\n      if (!vazia && alarme)\n        eventos.push({\n          repetido,\n          entity: id,\n          texto: `🚨 <b>ALARME: movimento ${local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : \"em \" + local}</b>\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n          camera,\n          alarme: true,\n          local,\n        });\n      else eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ alarme: false, repetido: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\\n|$)/, ` · ${hora}$1`) }));\n}\n\n// ── Claude olhando a foto ────────────────────────────────────────────────────────\nconst MODELO_VISAO = \"claude-haiku-5-5\";\nconst ONDE = (local) => (local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : local === \"sala\" ? \"na sala\" : local ? \"em \" + local : \"em casa\");\n\n/** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */\nfunction montarPedidoVisao(local, imagens, mime = \"image/jpeg\") {\n  const lista = (Array.isArray(imagens) ? imagens : [{ base64: imagens, mime }]).filter((i) => i && i.base64).slice(0, 3);\n  const conteudo = [];\n  lista.forEach((img, i) => {\n    if (lista.length > 1) conteudo.push({ type: \"text\", text: `Foto ${i + 1}:` });\n    conteudo.push({ type: \"image\", source: { type: \"base64\", media_type: img.mime || \"image/jpeg\", data: img.base64 } });\n  });\n  conteudo.push({\n    type: \"text\",\n    text:\n      `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : \"Foto\"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +\n      'Responda só com JSON, sem mais nada: {\"melhor\":N,\"categoria\":\"pessoa|animal|veiculo|nada|incerto\",\"descricao\":\"uma frase curta em português do Brasil dizendo o que aparece\"}. ' +\n      '\"melhor\" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +\n      'Use \"nada\" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use \"incerto\" se estiverem escuras ou borradas demais para saber. ' +\n      \"Não identifique pessoas pelo nome nem tente adivinhar quem são.\",\n  });\n  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: \"user\", content: conteudo }] };\n}\n\nfunction lerVisao(resposta) {\n  const texto = ((resposta && resposta.content) || []).filter((b) => b && b.type === \"text\").map((b) => b.text).join(\"\");\n  const m = /\\{[\\s\\S]*\\}/.exec(texto);\n  try {\n    const j = JSON.parse(m ? m[0] : \"\");\n    const categoria = [\"pessoa\", \"animal\", \"veiculo\", \"nada\", \"incerto\"].includes(j.categoria) ? j.categoria : \"incerto\";\n    const descricao = String(j.descricao || \"\").replace(/\\s+/g, \" \").trim().slice(0, 200);\n    const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;\n    return { categoria, descricao, melhor };\n  } catch {\n    return { categoria: \"incerto\", descricao: \"\", melhor: 1 };\n  }\n}\n\n/** Texto final do aviso e se o alarme deve tocar a sirene. `visao` pode faltar (sem foto ou erro). */\nfunction compor(ev, visao, visita) {\n  const esc = (t) => String(t).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\n  const v = visao || { categoria: \"incerto\", descricao: \"\" };\n  const olhar = v.descricao ? `\\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : \"\";\n  const quem = visita ? `\\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : \"\";\n  if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };\n  if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };\n  if (ev.alarme) {\n    const soar = [\"pessoa\", \"veiculo\", \"incerto\"].includes(v.categoria);\n    if (!soar)\n      return {\n        soar,\n        texto: `🌙 Alarme: movimento ${ONDE(ev.local)} · ${ev.hora}${olhar}\\nParece ${v.categoria === \"animal\" ? \"só um animal\" : \"nada demais\"}, então não toquei a sirene.`,\n      };\n    return {\n      soar,\n      texto: `🚨 <b>ALARME: ${v.categoria === \"veiculo\" ? \"veículo\" : v.categoria === \"pessoa\" ? \"pessoa\" : \"movimento\"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n    };\n  }\n  const titulo = v.categoria === \"pessoa\" ? \"Pessoa\" : v.categoria === \"veiculo\" ? \"Veículo\" : v.categoria === \"animal\" ? \"Animal\" : \"Movimento\";\n  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}` };\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };\n\nconst itens = $input.all();\nconst grupos = new Map();\nfor (let i = 0; i < itens.length; i++) {\n  const ev = $('Três fotos').itemMatching(i).json;\n  if (!grupos.has(ev._ev)) grupos.set(ev._ev, { ev, idx: i, imagens: [], binarios: {} });\n  const g = grupos.get(ev._ev);\n  try {\n    const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    g.binarios['f' + g.imagens.length] = itens[i].binary.data;\n    g.imagens.push({ base64: buf.toString('base64'), mime: itens[i].binary.data.mimeType || 'image/jpeg' });\n  } catch (e) {}\n}\nreturn [...grupos.values()].map((g) => {\n  const { _ev, _seq, ...evento } = g.ev;\n  return { json: { evento, fotos: g.imagens.length, pedido: g.imagens.length ? montarPedidoVisao(evento.local, g.imagens) : null }, binary: g.binarios, pairedItem: g.idx };\n});"
-      }
-    },
-    {
-      "id": "543735e8-d2bc-49b6-a205-5ea79ed9fcfa",
-      "name": "Claude olha a foto",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1980,
-        -100
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Anthropic casa"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "https://api.anthropic.com/v1/messages",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "anthropic-version",
-              "value": "2023-06-01"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.pedido || { model: 'x', max_tokens: 1, messages: [] }) }}",
-        "options": {
-          "timeout": 20000
-        }
-      }
-    },
-    {
-      "id": "fa492d19-01ac-42c1-9aad-3244bd31d7a5",
-      "name": "Compor com foto",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1980,
-        -100
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "// Coelho vigia: transforma mudanças do Home Assistant em avisos.\n// Casa vazia (input_boolean.casa_vazia): todas as câmeras. Alarme da noite (input_boolean.alarme_noite): só as de fora,\n// e o aviso vira alarme (sirene, Alexa, ligação se ninguém responder).\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera, alarme, local }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERNAS = [\"sala\"]; // câmeras de dentro de casa: não vigiam com a família em casa\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const ligado = (id) => (por[id] ? por[id].state === \"on\" : false);\n  const vazia = ligado(\"input_boolean.casa_vazia\");\n  const alarme = ligado(\"input_boolean.alarme_noite\");\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== vazia)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: vazia ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.modo = vazia;\n  if (memoria.alarme !== undefined && memoria.alarme !== alarme)\n    eventos.push({\n      entity: \"input_boolean.alarme_noite\",\n      texto: alarme ? \"🚨 Alarme da noite ligado: entrada e fundo vigiando.\" : \"🌅 Alarme da noite desligado.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.alarme = alarme;\n\n  // Campainha (Allo): vale sempre, com ou sem modo ligado. Foto da entrada.\n  const camp = por[\"input_boolean.campainha_tocou\"];\n  if (camp) {\n    const antes = memoria.campainha;\n    memoria.campainha = camp.state;\n    if (antes === \"off\" && camp.state === \"on\") {\n      const cam = cameras.includes(\"camera.entrada_alerta\") ? \"camera.entrada_alerta\" : cameras.includes(\"camera.entrada\") ? \"camera.entrada\" : null;\n      eventos.push({ entity: \"input_boolean.campainha_tocou\", texto: \"🔔 Tocaram a campainha\", camera: cam, local: \"entrada\", campainha: true });\n    }\n  }\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    const interna = INTERNAS.some((n) => id.includes(n));\n    const vigiando = vazia || (alarme && !interna);\n    if (!vigiando || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      // Foto: de preferência a câmera \"_alerta\" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.\n      const principal = cameras.filter((c) => !c.endsWith(\"_alerta\")).find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;\n      const local = principal ? principal.replace(\"camera.\", \"\") : nome.replace(/^movimento\\s+/i, \"\");\n      // Duas câmeras ao mesmo tempo = um alarme só (sirene e insistência uma vez a cada 2 min).\n      const repetido = memoria.ultimoAlarmeEm !== undefined && agora - memoria.ultimoAlarmeEm < 120_000;\n      if (!vazia && alarme && !repetido) memoria.ultimoAlarmeEm = agora;\n      if (!vazia && alarme)\n        eventos.push({\n          repetido,\n          entity: id,\n          texto: `🚨 <b>ALARME: movimento ${local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : \"em \" + local}</b>\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n          camera,\n          alarme: true,\n          local,\n        });\n      else eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ alarme: false, repetido: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\\n|$)/, ` · ${hora}$1`) }));\n}\n\n// ── Claude olhando a foto ────────────────────────────────────────────────────────\nconst MODELO_VISAO = \"claude-haiku-5-5\";\nconst ONDE = (local) => (local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : local === \"sala\" ? \"na sala\" : local ? \"em \" + local : \"em casa\");\n\n/** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */\nfunction montarPedidoVisao(local, imagens, mime = \"image/jpeg\") {\n  const lista = (Array.isArray(imagens) ? imagens : [{ base64: imagens, mime }]).filter((i) => i && i.base64).slice(0, 3);\n  const conteudo = [];\n  lista.forEach((img, i) => {\n    if (lista.length > 1) conteudo.push({ type: \"text\", text: `Foto ${i + 1}:` });\n    conteudo.push({ type: \"image\", source: { type: \"base64\", media_type: img.mime || \"image/jpeg\", data: img.base64 } });\n  });\n  conteudo.push({\n    type: \"text\",\n    text:\n      `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : \"Foto\"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +\n      'Responda só com JSON, sem mais nada: {\"melhor\":N,\"categoria\":\"pessoa|animal|veiculo|nada|incerto\",\"descricao\":\"uma frase curta em português do Brasil dizendo o que aparece\"}. ' +\n      '\"melhor\" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +\n      'Use \"nada\" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use \"incerto\" se estiverem escuras ou borradas demais para saber. ' +\n      \"Não identifique pessoas pelo nome nem tente adivinhar quem são.\",\n  });\n  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: \"user\", content: conteudo }] };\n}\n\nfunction lerVisao(resposta) {\n  const texto = ((resposta && resposta.content) || []).filter((b) => b && b.type === \"text\").map((b) => b.text).join(\"\");\n  const m = /\\{[\\s\\S]*\\}/.exec(texto);\n  try {\n    const j = JSON.parse(m ? m[0] : \"\");\n    const categoria = [\"pessoa\", \"animal\", \"veiculo\", \"nada\", \"incerto\"].includes(j.categoria) ? j.categoria : \"incerto\";\n    const descricao = String(j.descricao || \"\").replace(/\\s+/g, \" \").trim().slice(0, 200);\n    const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;\n    return { categoria, descricao, melhor };\n  } catch {\n    return { categoria: \"incerto\", descricao: \"\", melhor: 1 };\n  }\n}\n\n/** Texto final do aviso e se o alarme deve tocar a sirene. `visao` pode faltar (sem foto ou erro). */\nfunction compor(ev, visao, visita) {\n  const esc = (t) => String(t).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\n  const v = visao || { categoria: \"incerto\", descricao: \"\" };\n  const olhar = v.descricao ? `\\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : \"\";\n  const quem = visita ? `\\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : \"\";\n  if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };\n  if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };\n  if (ev.alarme) {\n    const soar = [\"pessoa\", \"veiculo\", \"incerto\"].includes(v.categoria);\n    if (!soar)\n      return {\n        soar,\n        texto: `🌙 Alarme: movimento ${ONDE(ev.local)} · ${ev.hora}${olhar}\\nParece ${v.categoria === \"animal\" ? \"só um animal\" : \"nada demais\"}, então não toquei a sirene.`,\n      };\n    return {\n      soar,\n      texto: `🚨 <b>ALARME: ${v.categoria === \"veiculo\" ? \"veículo\" : v.categoria === \"pessoa\" ? \"pessoa\" : \"movimento\"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n    };\n  }\n  const titulo = v.categoria === \"pessoa\" ? \"Pessoa\" : v.categoria === \"veiculo\" ? \"Veículo\" : v.categoria === \"animal\" ? \"Animal\" : \"Movimento\";\n  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}` };\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };\n\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it, i) => {\n  const antes = $('Pedir olhar').itemMatching(i);\n  const ev = antes.json.evento;\n  const visao = antes.json.pedido ? lerVisao(it.json) : null;\n  const c = compor(ev, visao, visita);\n  const b = antes.binary || {};\n  const escolhida = b['f' + (((visao && visao.melhor) || 1) - 1)] || b.f0;\n  return { json: { ...ev, ...c, visao }, binary: escolhida ? { data: escolhida } : {}, pairedItem: i };\n});"
-      }
-    },
-    {
-      "id": "4682dd3b-0d6e-4b0e-8275-9bd2779de7d2",
-      "name": "Compor sem foto",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1320,
-        120
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "// Coelho vigia: transforma mudanças do Home Assistant em avisos.\n// Casa vazia (input_boolean.casa_vazia): todas as câmeras. Alarme da noite (input_boolean.alarme_noite): só as de fora,\n// e o aviso vira alarme (sirene, Alexa, ligação se ninguém responder).\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera, alarme, local }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERNAS = [\"sala\"]; // câmeras de dentro de casa: não vigiam com a família em casa\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const ligado = (id) => (por[id] ? por[id].state === \"on\" : false);\n  const vazia = ligado(\"input_boolean.casa_vazia\");\n  const alarme = ligado(\"input_boolean.alarme_noite\");\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== vazia)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: vazia ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.modo = vazia;\n  if (memoria.alarme !== undefined && memoria.alarme !== alarme)\n    eventos.push({\n      entity: \"input_boolean.alarme_noite\",\n      texto: alarme ? \"🚨 Alarme da noite ligado: entrada e fundo vigiando.\" : \"🌅 Alarme da noite desligado.\",\n      camera: null,\n      modos: { casa_vazia: vazia, alarme },\n    });\n  memoria.alarme = alarme;\n\n  // Campainha (Allo): vale sempre, com ou sem modo ligado. Foto da entrada.\n  const camp = por[\"input_boolean.campainha_tocou\"];\n  if (camp) {\n    const antes = memoria.campainha;\n    memoria.campainha = camp.state;\n    if (antes === \"off\" && camp.state === \"on\") {\n      const cam = cameras.includes(\"camera.entrada_alerta\") ? \"camera.entrada_alerta\" : cameras.includes(\"camera.entrada\") ? \"camera.entrada\" : null;\n      eventos.push({ entity: \"input_boolean.campainha_tocou\", texto: \"🔔 Tocaram a campainha\", camera: cam, local: \"entrada\", campainha: true });\n    }\n  }\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    const interna = INTERNAS.some((n) => id.includes(n));\n    const vigiando = vazia || (alarme && !interna);\n    if (!vigiando || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      // Foto: de preferência a câmera \"_alerta\" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.\n      const principal = cameras.filter((c) => !c.endsWith(\"_alerta\")).find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;\n      const local = principal ? principal.replace(\"camera.\", \"\") : nome.replace(/^movimento\\s+/i, \"\");\n      // Duas câmeras ao mesmo tempo = um alarme só (sirene e insistência uma vez a cada 2 min).\n      const repetido = memoria.ultimoAlarmeEm !== undefined && agora - memoria.ultimoAlarmeEm < 120_000;\n      if (!vazia && alarme && !repetido) memoria.ultimoAlarmeEm = agora;\n      if (!vazia && alarme)\n        eventos.push({\n          repetido,\n          entity: id,\n          texto: `🚨 <b>ALARME: movimento ${local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : \"em \" + local}</b>\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n          camera,\n          alarme: true,\n          local,\n        });\n      else eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ alarme: false, repetido: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\\n|$)/, ` · ${hora}$1`) }));\n}\n\n// ── Claude olhando a foto ────────────────────────────────────────────────────────\nconst MODELO_VISAO = \"claude-haiku-5-5\";\nconst ONDE = (local) => (local === \"entrada\" ? \"na entrada\" : local === \"fundo\" ? \"no fundo\" : local === \"sala\" ? \"na sala\" : local ? \"em \" + local : \"em casa\");\n\n/** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */\nfunction montarPedidoVisao(local, imagens, mime = \"image/jpeg\") {\n  const lista = (Array.isArray(imagens) ? imagens : [{ base64: imagens, mime }]).filter((i) => i && i.base64).slice(0, 3);\n  const conteudo = [];\n  lista.forEach((img, i) => {\n    if (lista.length > 1) conteudo.push({ type: \"text\", text: `Foto ${i + 1}:` });\n    conteudo.push({ type: \"image\", source: { type: \"base64\", media_type: img.mime || \"image/jpeg\", data: img.base64 } });\n  });\n  conteudo.push({\n    type: \"text\",\n    text:\n      `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : \"Foto\"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +\n      'Responda só com JSON, sem mais nada: {\"melhor\":N,\"categoria\":\"pessoa|animal|veiculo|nada|incerto\",\"descricao\":\"uma frase curta em português do Brasil dizendo o que aparece\"}. ' +\n      '\"melhor\" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +\n      'Use \"nada\" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use \"incerto\" se estiverem escuras ou borradas demais para saber. ' +\n      \"Não identifique pessoas pelo nome nem tente adivinhar quem são.\",\n  });\n  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: \"user\", content: conteudo }] };\n}\n\nfunction lerVisao(resposta) {\n  const texto = ((resposta && resposta.content) || []).filter((b) => b && b.type === \"text\").map((b) => b.text).join(\"\");\n  const m = /\\{[\\s\\S]*\\}/.exec(texto);\n  try {\n    const j = JSON.parse(m ? m[0] : \"\");\n    const categoria = [\"pessoa\", \"animal\", \"veiculo\", \"nada\", \"incerto\"].includes(j.categoria) ? j.categoria : \"incerto\";\n    const descricao = String(j.descricao || \"\").replace(/\\s+/g, \" \").trim().slice(0, 200);\n    const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;\n    return { categoria, descricao, melhor };\n  } catch {\n    return { categoria: \"incerto\", descricao: \"\", melhor: 1 };\n  }\n}\n\n/** Texto final do aviso e se o alarme deve tocar a sirene. `visao` pode faltar (sem foto ou erro). */\nfunction compor(ev, visao, visita) {\n  const esc = (t) => String(t).replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\");\n  const v = visao || { categoria: \"incerto\", descricao: \"\" };\n  const olhar = v.descricao ? `\\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : \"\";\n  const quem = visita ? `\\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : \"\";\n  if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };\n  if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };\n  if (ev.alarme) {\n    const soar = [\"pessoa\", \"veiculo\", \"incerto\"].includes(v.categoria);\n    if (!soar)\n      return {\n        soar,\n        texto: `🌙 Alarme: movimento ${ONDE(ev.local)} · ${ev.hora}${olhar}\\nParece ${v.categoria === \"animal\" ? \"só um animal\" : \"nada demais\"}, então não toquei a sirene.`,\n      };\n    return {\n      soar,\n      texto: `🚨 <b>ALARME: ${v.categoria === \"veiculo\" ? \"veículo\" : v.categoria === \"pessoa\" ? \"pessoa\" : \"movimento\"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}\\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,\n    };\n  }\n  const titulo = v.categoria === \"pessoa\" ? \"Pessoa\" : v.categoria === \"veiculo\" ? \"Veículo\" : v.categoria === \"animal\" ? \"Animal\" : \"Movimento\";\n  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}` };\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };\n\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it) => ({ json: { ...it.json, ...compor(it.json, null, visita) } }));"
-      }
-    },
-    {
-      "id": "7fbe2adb-9396-4b98-ad39-f31fb3853c4f",
-      "name": "Para cada morador",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2200,
-        0
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "jsCode": "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn $input.all().flatMap((it) => gente.map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));"
-      }
-    },
-    {
-      "id": "9a6baa66-92b0-47fb-827f-5f945fd674fd",
-      "name": "Tem foto?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2420,
-        0
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "7dd60a03-1680-4a31-877b-fe8e2dc0b968",
-              "leftValue": "={{ !!($binary && $binary.data) }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "9bf65062-2b15-45c0-85f3-f0dbf31ef3e4",
-      "name": "Avisar com foto",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        2640,
-        -80
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "",
-          "name": "Telegram casa"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "operation": "sendPhoto",
-        "chatId": "={{ $json.chat_id }}",
-        "binaryData": true,
-        "binaryPropertyName": "data",
-        "additionalFields": {
-          "caption": "={{ $json.texto }}",
-          "parse_mode": "HTML"
-        }
-      }
-    },
-    {
-      "id": "4ddcacfc-b018-4b4d-b53b-7cd04be95d97",
-      "name": "Avisar",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        2640,
-        80
-      ],
-      "credentials": {
-        "telegramApi": {
-          "id": "",
-          "name": "Telegram casa"
-        }
-      },
-      "parameters": {
-        "chatId": "={{ $json.chat_id }}",
-        "text": "={{ $json.texto }}",
-        "additionalFields": {
-          "appendAttribution": false,
-          "parse_mode": "HTML"
-        }
-      },
-      "onError": "continueRegularOutput"
-    },
-    {
-      "id": "09197aed-1c31-4664-b8c8-0fe1b0a6a773",
-      "name": "Tocar alarme?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2200,
-        340
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "f2095fac-2b1e-46d1-8ddc-fc72fdcae250",
-              "leftValue": "={{ $json.alarme === true && $json.soar === true && $json.repetido !== true }}",
-              "rightValue": true,
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "480a584e-d605-46d4-b637-5af039142cb8",
-      "name": "Sirene e Alexa",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2420,
-        300
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "HA token"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "__HA_URL__/api/services/script/coelho_alarme",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ local: $json.local }) }}",
-        "options": {
-          "timeout": 10000
-        }
-      }
-    },
-    {
-      "id": "7276e624-d964-4a46-abc1-744422235f76",
-      "name": "Marcar disparo",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2420,
-        460
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Supabase casa"
-        }
-      },
-      "parameters": {
-        "method": "POST",
-        "url": "__SUPABASE_URL__/rest/v1/rpc/alarme_disparou",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ p_local: $json.local }) }}",
-        "options": {}
-      }
-    },
-    {
-      "id": "34deca9b-4c7d-4b90-9792-6b783e833059",
-      "name": "Esperar 2 minutos",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        2640,
-        460
-      ],
-      "webhookId": "e94c230b-cba0-47a4-888f-2726e4f17b4b",
-      "parameters": {
-        "amount": 2,
-        "unit": "minutes"
-      }
-    },
-    {
-      "id": "7032f9e0-41c0-4b04-aa74-9b62fc56b1dc",
-      "name": "Ninguém respondeu?",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2860,
-        460
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Supabase casa"
-        }
-      },
-      "parameters": {
-        "method": "POST",
-        "url": "__SUPABASE_URL__/rest/v1/rpc/alarme_quem_ligar",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ p_disparo: $json.disparo }) }}",
-        "options": {}
-      }
-    },
-    {
-      "id": "de075c60-bf7f-4326-92ad-1616ddc4e9e9",
-      "name": "Tem para quem ligar?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3080,
-        460
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "db9d6c69-28b6-4c21-ac79-f92c5565adc4",
-              "leftValue": "={{ $json.telefone }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "5a2bf04d-eb01-4575-afb0-cc0f72fe94e7",
-      "name": "Insistir (2ª vez)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3300,
-        440
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "HA token"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "__HA_URL__/api/services/script/coelho_alarme",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}",
-        "options": {
-          "timeout": 10000
-        }
-      },
-      "executeOnce": true
-    },
-    {
-      "id": "6dd0da8b-278b-465c-96b9-4a307e2a0208",
-      "name": "Esperar mais 2 minutos",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        3520,
-        440
-      ],
-      "webhookId": "dd808f3f-111f-4fd5-bb4b-9ad3b84066fd",
-      "parameters": {
-        "amount": 2,
-        "unit": "minutes"
-      }
-    },
-    {
-      "id": "bb2c6597-6917-4752-a7c4-e8a9b84770b0",
-      "name": "Ainda sem resposta?",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        3740,
-        440
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "Supabase casa"
-        }
-      },
-      "parameters": {
-        "method": "POST",
-        "url": "__SUPABASE_URL__/rest/v1/rpc/alarme_quem_ligar",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ p_disparo: $('Marcar disparo').item.json.disparo }) }}",
-        "options": {}
-      }
-    },
-    {
-      "id": "8ae710a3-c179-449d-8d5a-e662c450780c",
-      "name": "Insistir de novo?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        3960,
-        440
-      ],
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "f5a3ac8b-4734-4cf7-858f-e029e2cd694c",
-              "leftValue": "={{ $json.telefone }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "notEmpty",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      }
-    },
-    {
-      "id": "ed0f96db-d1f6-4c37-a4a1-f0984aa513df",
-      "name": "Insistir (3ª vez)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        4180,
-        420
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "",
-          "name": "HA token"
-        }
-      },
-      "onError": "continueRegularOutput",
-      "parameters": {
-        "method": "POST",
-        "url": "__HA_URL__/api/services/script/coelho_alarme",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}",
-        "options": {
-          "timeout": 10000
-        }
-      },
-      "executeOnce": true
     }
   ],
   "connections": {
@@ -779,7 +196,7 @@
       "main": [
         [
           {
-            "node": "Contexto",
+            "node": "Avisar (sem esperar)",
             "type": "main",
             "index": 0
           },
@@ -801,258 +218,6 @@
         [
           {
             "node": "Espelhar no banco",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "Contexto": {
-      "main": [
-        [
-          {
-            "node": "Eventos",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Eventos": {
-      "main": [
-        [
-          {
-            "node": "Tem câmera?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tem câmera?": {
-      "main": [
-        [
-          {
-            "node": "Três fotos",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Compor sem foto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Três fotos": {
-      "main": [
-        [
-          {
-            "node": "Foto da câmera",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Foto da câmera": {
-      "main": [
-        [
-          {
-            "node": "Pedir olhar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Pedir olhar": {
-      "main": [
-        [
-          {
-            "node": "Claude olha a foto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Claude olha a foto": {
-      "main": [
-        [
-          {
-            "node": "Compor com foto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Compor com foto": {
-      "main": [
-        [
-          {
-            "node": "Para cada morador",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Tocar alarme?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Compor sem foto": {
-      "main": [
-        [
-          {
-            "node": "Para cada morador",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Tocar alarme?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Para cada morador": {
-      "main": [
-        [
-          {
-            "node": "Tem foto?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tem foto?": {
-      "main": [
-        [
-          {
-            "node": "Avisar com foto",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Avisar",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tocar alarme?": {
-      "main": [
-        [
-          {
-            "node": "Sirene e Alexa",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Marcar disparo",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "Marcar disparo": {
-      "main": [
-        [
-          {
-            "node": "Esperar 2 minutos",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Esperar 2 minutos": {
-      "main": [
-        [
-          {
-            "node": "Ninguém respondeu?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ninguém respondeu?": {
-      "main": [
-        [
-          {
-            "node": "Tem para quem ligar?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tem para quem ligar?": {
-      "main": [
-        [
-          {
-            "node": "Insistir (2ª vez)",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        []
-      ]
-    },
-    "Insistir (2ª vez)": {
-      "main": [
-        [
-          {
-            "node": "Esperar mais 2 minutos",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Esperar mais 2 minutos": {
-      "main": [
-        [
-          {
-            "node": "Ainda sem resposta?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ainda sem resposta?": {
-      "main": [
-        [
-          {
-            "node": "Insistir de novo?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Insistir de novo?": {
-      "main": [
-        [
-          {
-            "node": "Insistir (3ª vez)",
             "type": "main",
             "index": 0
           }

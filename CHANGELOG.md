@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.23.2] - 2026-12-23
+
+### Corrigido
+- **Mensagens repetidas** ("Alarme da noite ligado" duas vezes, vários alarmes no mesmo minuto): o vigia checava a cada 2 s, mas cada rodada levava ~6 s com fotos e Claude, então rodadas se sobrepunham e repetiam o mesmo evento. Agora são dois fluxos: `Casa - vigia (casa vazia)` só checa (menos de 1 s) e chama `Casa - vigia avisos` sem esperar.
+- Alarme repetido (outra câmera logo depois) não promete mais a sirene: diz "a sirene já tocou".
+- Se o Claude não conseguir analisar, o aviso diz isso e usa a última foto, não a primeira (que às vezes chega borrada).
+
+### Mudado
+- Movimento em que o Claude vê só sombra, luz ou folhas (`nada`) fica só no painel, sem mensagem no Telegram. Animal continua avisando, sem sirene.
+
 ## [0.23.1] - 2026-12-23
 
 ### Corrigido
