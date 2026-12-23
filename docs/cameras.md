@@ -29,3 +29,7 @@ O Home Assistant roda numa VM do Hyper-V e não enxerga a webcam do Windows. O [
 - `ffmpeg_motion` no Home Assistant, um sensor por câmera (`binary_sensor.movimento_entrada`, `_fundo`, `_sala`). As iCSee usam o subfluxo (mais leve).
 - Os sensores ficam parados e só rodam com `input_boolean.casa_vazia` ligado (automações `coelho_vigia_liga` e `coelho_vigia_desliga`). Assim a webcam da sala só acende com a casa vazia e o notebook não gasta processamento à toa.
 - Configuração em `casa/home-assistant/coelho-vigia.yaml`. Editor de arquivos (File editor) instalado no Home Assistant para isso.
+
+### Ajustes depois do primeiro teste (23/12)
+- O detector do fundo caiu 10 s depois de ligar o modo: a câmera parou de responder (`i/o timeout` no go2rtc), provavelmente Wi-Fi fraco. O `ffmpeg_motion` não volta sozinho, então entrou a automação `coelho_vigia_religa`.
+- Entrada e fundo passaram de `changes: 10` para `changes: 6` (mais sensíveis): a pessoa ocupa pouco do quadro nas câmeras externas.

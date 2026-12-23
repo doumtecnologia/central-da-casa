@@ -5,13 +5,13 @@ binary_sensor:
     name: Movimento entrada
     input: rtsp://192.168.100.1:8554/entrada_baixa   # go2rtc, subfluxo da iCSee 192.168.15.9
     initial_state: false
-    changes: 10
+    changes: 6   # mais sensível (pessoa pequena no quadro)
     reset: 20
   - platform: ffmpeg_motion
     name: Movimento fundo
     input: rtsp://192.168.100.1:8554/fundo_baixa     # go2rtc, subfluxo da iCSee 192.168.15.13
     initial_state: false
-    changes: 10
+    changes: 6
     reset: 20
   - platform: ffmpeg_motion
     name: Movimento sala
@@ -25,3 +25,4 @@ binary_sensor:
 #  - coelho_vigia_liga: casa_vazia → on (ou HA reiniciou com ela on) → espera 5 s → ffmpeg.start nos três sensores
 #  - coelho_vigia_desliga: casa_vazia → off → ffmpeg.stop nos três sensores
 # O n8n ("Casa - vigia (casa vazia)") lê /api/states a cada 5 s e avisa no Telegram com a foto da câmera.
+#  - coelho_vigia_religa: detector caiu (unavailable por 30 s) com a casa vazia → ffmpeg.restart, e mais uma tentativa 30 s depois
