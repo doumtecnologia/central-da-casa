@@ -2,8 +2,8 @@
   "name": "Casa - vigia (casa vazia)",
   "nodes": [
     {
-      "id": "05cc7bb0-2a14-4de3-9527-0360594cc789",
-      "name": "A cada 5 segundos",
+      "id": "839a5d0f-e42e-4b56-855f-1ccafac86981",
+      "name": "A cada 3 segundos",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -15,14 +15,14 @@
           "interval": [
             {
               "field": "seconds",
-              "secondsInterval": 5
+              "secondsInterval": 3
             }
           ]
         }
       }
     },
     {
-      "id": "1a466567-a351-459f-87d6-4b4e5c6dfb17",
+      "id": "dc88d044-ac24-419d-9087-058ea67d75df",
       "name": "Estados do Home Assistant",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "cee3e82b-16d3-487a-83ca-9adf7ef49d03",
+      "id": "35445251-d209-4ed4-a270-e2b15752db65",
       "name": "Detectar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -57,11 +57,11 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "// Coelho vigia: com o modo casa vazia ligado, transforma mudanças do Home Assistant em avisos.\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const modo = por[\"input_boolean.casa_vazia\"] ? por[\"input_boolean.casa_vazia\"].state === \"on\" : false;\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== modo)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: modo ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n    });\n  memoria.modo = modo;\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    if (!modo || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      const camera = cameras.find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ ...e, texto: `${e.texto} · ${hora}` }));\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar };\n\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));"
+        "jsCode": "// Coelho vigia: com o modo casa vazia ligado, transforma mudanças do Home Assistant em avisos.\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const modo = por[\"input_boolean.casa_vazia\"] ? por[\"input_boolean.casa_vazia\"].state === \"on\" : false;\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== modo)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: modo ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n    });\n  memoria.modo = modo;\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    if (!modo || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      // Foto: de preferência a câmera \"_alerta\" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.\n      const principal = cameras.filter((c) => !c.endsWith(\"_alerta\")).find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;\n      eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ ...e, texto: `${e.texto} · ${hora}` }));\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar };\n\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));"
       }
     },
     {
-      "id": "4952a6d9-93ed-48eb-b991-3f799a458deb",
+      "id": "5302d955-7b00-431c-b301-f3f20c53e931",
       "name": "Guardar alerta",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -87,7 +87,7 @@
       }
     },
     {
-      "id": "793057e0-5b9d-4578-a847-b0609ef09fa5",
+      "id": "e2386932-5fa5-48df-b2e5-97efe1425504",
       "name": "Quem recebe",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -114,7 +114,7 @@
       "executeOnce": true
     },
     {
-      "id": "3005ae1a-a535-4168-8283-c8daea758dd5",
+      "id": "4d982f36-54fa-40a7-a37e-16d7f0b99bf2",
       "name": "Para cada morador",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -128,7 +128,7 @@
       }
     },
     {
-      "id": "4c727493-8b79-43e3-b278-de2040f3548f",
+      "id": "8a7665a7-4205-4d27-a282-bc07f9b737ea",
       "name": "Tem câmera?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -146,7 +146,7 @@
           },
           "conditions": [
             {
-              "id": "cf78a900-0a8c-4e88-8fdf-5bb840bf4ad4",
+              "id": "3a49c1af-b4f7-440c-9f42-9d23ec3c49e6",
               "leftValue": "={{ $json.camera }}",
               "rightValue": "",
               "operator": {
@@ -162,7 +162,7 @@
       }
     },
     {
-      "id": "de5363d7-3056-471b-84bc-de159c3ef683",
+      "id": "46ed7eec-912e-476a-90b3-d710e2e6e801",
       "name": "Foto da câmera",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -193,7 +193,7 @@
       }
     },
     {
-      "id": "5efdea5d-6d39-4837-ae3f-a13d02c433e0",
+      "id": "78cb4d7f-fa39-4b78-96bd-56af89b88e77",
       "name": "Avisar com foto",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -219,7 +219,7 @@
       }
     },
     {
-      "id": "3fe457eb-0e35-4c10-9580-78c3e3b6fb11",
+      "id": "8de860a4-faef-44eb-8e24-c198c82b1449",
       "name": "Avisar",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -245,7 +245,7 @@
     }
   ],
   "connections": {
-    "A cada 5 segundos": {
+    "A cada 3 segundos": {
       "main": [
         [
           {

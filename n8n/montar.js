@@ -484,8 +484,8 @@ const vigia = {
   name: "Casa - vigia (casa vazia)",
   nodes: [
     {
-      id: id(), name: "A cada 5 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
-      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 5 }] } },
+      id: id(), name: "A cada 3 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 3 }] } },
     },
     {
       id: id(), name: "Estados do Home Assistant", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [220, 0],
@@ -534,7 +534,7 @@ const vigia = {
     enviarTelegram("Avisar", [1320, 60], "={{ $json.chat_id }}", "={{ $json.texto }}", { onError: "continueRegularOutput" }),
   ],
   connections: {
-    "A cada 5 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
+    "A cada 3 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
     "Estados do Home Assistant": { main: [[{ node: "Detectar", type: "main", index: 0 }]] },
     Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }]] },
     "Quem recebe": { main: [[{ node: "Para cada morador", type: "main", index: 0 }]] },

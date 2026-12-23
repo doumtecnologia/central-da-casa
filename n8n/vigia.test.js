@@ -31,3 +31,15 @@ test("câmera fora do ar", () => {
   assert.match(detectar(est("on", "off", "unavailable"), m, 1000)[0].texto, /saiu do ar/);
   assert.match(detectar(est("on", "off", "idle"), m, 2000)[0].texto, /voltou/);
 });
+
+test("prefere a câmera de alerta (vídeo leve)", () => {
+  const m = {};
+  const e = (mov) => [
+    { entity_id: "input_boolean.casa_vazia", state: "on", attributes: {} },
+    { entity_id: "binary_sensor.movimento_entrada", state: mov, attributes: { device_class: "motion" } },
+    { entity_id: "camera.entrada", state: "idle", attributes: {} },
+    { entity_id: "camera.entrada_alerta", state: "idle", attributes: {} },
+  ];
+  detectar(e("off"), m, 0);
+  assert.equal(detectar(e("on"), m, 1000)[0].camera, "camera.entrada_alerta");
+});

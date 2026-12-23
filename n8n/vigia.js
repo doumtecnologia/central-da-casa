@@ -34,7 +34,9 @@ function detectar(estados, memoria, agora = Date.now()) {
       if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;
       memoria.ultimoAviso[id] = agora;
       const base = id.replace("binary_sensor.", "");
-      const camera = cameras.find((c) => base.includes(c.replace("camera.", ""))) || null;
+      // Foto: de preferência a câmera "_alerta" (vídeo leve, já aberto pelo detector), que sai bem mais rápido.
+      const principal = cameras.filter((c) => !c.endsWith("_alerta")).find((c) => base.includes(c.replace("camera.", ""))) || null;
+      const camera = principal && cameras.includes(`${principal}_alerta`) ? `${principal}_alerta` : principal;
       eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });
     } else if (cam && s.state === "unavailable") {
       eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });
