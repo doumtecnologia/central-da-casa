@@ -1,0 +1,27 @@
+# Coelho vigia no Home Assistant (cópia do que foi configurado em 23/12/2026).
+# configuration.yaml — detecção de movimento parada por padrão; só roda com a casa vazia.
+binary_sensor:
+  - platform: ffmpeg_motion
+    name: Movimento entrada
+    input: rtsp://192.168.100.1:8554/entrada_baixa   # go2rtc, subfluxo da iCSee 192.168.15.9
+    initial_state: false
+    changes: 10
+    reset: 20
+  - platform: ffmpeg_motion
+    name: Movimento fundo
+    input: rtsp://192.168.100.1:8554/fundo_baixa     # go2rtc, subfluxo da iCSee 192.168.15.13
+    initial_state: false
+    changes: 10
+    reset: 20
+  - platform: ffmpeg_motion
+    name: Movimento sala
+    input: rtsp://192.168.100.1:8554/sala            # go2rtc, webcam do notebook
+    initial_state: false
+    changes: 10
+    reset: 20
+
+# Ajudante criado pela interface: input_boolean.casa_vazia ("Casa vazia").
+# Automações (criadas pela API de configuração):
+#  - coelho_vigia_liga: casa_vazia → on (ou HA reiniciou com ela on) → espera 5 s → ffmpeg.start nos três sensores
+#  - coelho_vigia_desliga: casa_vazia → off → ffmpeg.stop nos três sensores
+# O n8n ("Casa - vigia (casa vazia)") lê /api/states a cada 5 s e avisa no Telegram com a foto da câmera.

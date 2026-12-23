@@ -24,3 +24,8 @@ O Home Assistant roda numa VM do Hyper-V e não enxerga a webcam do Windows. O [
 - Achadas com `casa/webcam/procurar-cameras.bat` (varre 192.168.15.x nas portas 34567, 554, 8899 e 80). Só a 34567 (DVRIP, protocolo próprio da Xiongmai/iCSee) estava aberta: RTSP e ONVIF desligados.
 - O go2rtc lê o DVRIP direto e entrega RTSP para o Home Assistant, com o mesmo firewall da webcam.
 - **Pendente:** as câmeras estavam sem senha (admin vazio). Depois de definir a senha no app iCSee, a senha vai no endereço do go2rtc (digitada pelo morador, nunca pelo Claude).
+
+## Detecção de movimento (Coelho vigia)
+- `ffmpeg_motion` no Home Assistant, um sensor por câmera (`binary_sensor.movimento_entrada`, `_fundo`, `_sala`). As iCSee usam o subfluxo (mais leve).
+- Os sensores ficam parados e só rodam com `input_boolean.casa_vazia` ligado (automações `coelho_vigia_liga` e `coelho_vigia_desliga`). Assim a webcam da sala só acende com a casa vazia e o notebook não gasta processamento à toa.
+- Configuração em `casa/home-assistant/coelho-vigia.yaml`. Editor de arquivos (File editor) instalado no Home Assistant para isso.
