@@ -1,7 +1,7 @@
 -- Coelho, a central da casa — migração 0015: alarme da noite
 -- Às 20h o Coelho pergunta no Telegram se liga o alarme e repete a cada 15 min até alguém responder (até 23h45).
 -- Alarme ligado: câmeras de fora vigiam; movimento → foto, sirene e aviso na Alexa, alerta crítico no celular;
--- sem "ok" em 2 minutos → ligação pelo Twilio. Desliga sozinho às 6h (automação no Home Assistant).
+-- sem "ok" o Coelho insiste a cada 2 minutos (sirene, Alexa e alerta crítico), até 3 vezes. Desliga sozinho às 6h (automação no Home Assistant).
 -- O estado do alarme vive no Home Assistant (input_boolean.alarme_noite); aqui fica a conversa.
 
 alter table casas add column if not exists alarme_pergunta_dia date;      -- dia (noite) em que a pergunta foi feita
@@ -32,7 +32,7 @@ returns table (disparo timestamptz) language sql security definer set search_pat
   returning alarme_disparo_em;
 $$;
 
--- n8n (2 min depois): ninguém respondeu? Devolve para quem ligar.
+-- n8n (a cada 2 min depois do disparo): ninguém respondeu? Devolve uma linha por morador (vazio = alguém respondeu ok).
 drop function if exists alarme_quem_ligar(timestamptz);
 create function alarme_quem_ligar(p_disparo timestamptz)
 returns table (telefone text, nome text, local text)
@@ -92,13 +92,13 @@ begin
 
   if v_tipo = 'visto' then
     update casas set alarme_visto_em = now() where id = v_casa.id;
-    v_resposta := E'✅ Entendido, ' || split_part(v_membro.nome, ' ', 1) || E'. Não vou ligar.\nO alarme continua ligado; mande *desliga o alarme* se quiser desligar.';
+    v_resposta := E'✅ Entendido, ' || split_part(v_membro.nome, ' ', 1) || E'. Parei de insistir.\nO alarme continua ligado; mande *desliga o alarme* se quiser desligar.';
   else
     v_ligar := coalesce((p_acao ->> 'ligar')::boolean, (p_acao ->> 'sim')::boolean, true);
     update casas set alarme_respondido_dia = v_hoje where id = v_casa.id;
     v_servico := case when v_ligar then 'turn_on' else 'turn_off' end;
     v_resposta := case when v_ligar
-      then E'🚨 *Alarme da noite ligado.*\nAs câmeras de fora (entrada e fundo) estão vigiando. Se algo se mexer: foto aqui, sirene e aviso na Alexa e, sem *ok* em 2 minutos, eu ligo para vocês.\nDesliga sozinho às 6h ou com *desliga o alarme*.'
+      then E'🚨 *Alarme da noite ligado.*\nAs câmeras de fora (entrada e fundo) estão vigiando. Se algo se mexer: foto aqui, sirene e aviso na Alexa e alerta no celular. Sem *ok*, eu insisto a cada 2 minutos.\nDesliga sozinho às 6h ou com *desliga o alarme*.'
       else E'🌙 Combinado, sem alarme hoje. Boa noite!' end;
   end if;
 

@@ -55,7 +55,7 @@ function detectar(estados, memoria, agora = Date.now()) {
       if (!vazia && alarme)
         eventos.push({
           entity: id,
-          texto: `🚨 <b>ALARME: movimento ${local === "entrada" ? "na entrada" : local === "fundo" ? "no fundo" : "em " + local}</b>\nResponda <b>ok</b> se estiver tudo bem. Sem resposta em 2 minutos, eu ligo para vocês.`,
+          texto: `🚨 <b>ALARME: movimento ${local === "entrada" ? "na entrada" : local === "fundo" ? "no fundo" : "em " + local}</b>\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
           camera,
           alarme: true,
           local,

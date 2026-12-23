@@ -9,10 +9,10 @@ Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Cha
 - **Alarme da noite**:
   - Às 20h o Coelho pergunta no Telegram se liga o alarme e repete a cada 15 min até alguém responder (até 23h45). "sim"/"não" respondem; "liga o alarme"/"desliga o alarme" a qualquer hora.
   - Com o alarme ligado, só entrada e fundo vigiam. Movimento → foto no Telegram, sirene e aviso falado na Alexa, notificação crítica no celular (app do Home Assistant).
-  - Sem "ok" em 2 minutos, o Coelho liga para os moradores pelo Twilio.
+  - Sem "ok", o Coelho insiste a cada 2 minutos (sirene, Alexa e alerta crítico), até 3 vezes. A ligação pelo Twilio foi descartada: o alerta crítico do app do Home Assistant é grátis e toca no silencioso.
   - Desliga sozinho às 6h.
 - Banco (migração 0015): estado da pergunta e do disparo em `casas`; `alarme_perguntar`, `alarme_disparou`, `alarme_quem_ligar`; `processar_comando` ganha `alarme`, `sim_nao` e `visto`.
-- n8n: fluxo "Casa - alarme da noite (pergunta)"; o vigia ganha o ramo do alarme (Home Assistant `script.coelho_alarme`, espera de 2 min e ligação).
+- n8n: fluxo "Casa - alarme da noite (pergunta)"; o vigia ganha o ramo do alarme (Home Assistant `script.coelho_alarme`, insistência a cada 2 min).
 
 ### Mudado
 - Vigia a cada 3 s e foto pelo vídeo leve das câmeras externas (`camera.*_alerta`).
