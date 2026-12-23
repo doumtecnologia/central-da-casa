@@ -43,3 +43,23 @@ test("prefere a câmera de alerta (vídeo leve)", () => {
   detectar(e("off"), m, 0);
   assert.equal(detectar(e("on"), m, 1000)[0].camera, "camera.entrada_alerta");
 });
+
+test("alarme da noite: só câmeras de fora e vira alarme", () => {
+  const m = {};
+  const e = (alarme, ent, sala) => [
+    { entity_id: "input_boolean.casa_vazia", state: "off", attributes: {} },
+    { entity_id: "input_boolean.alarme_noite", state: alarme, attributes: {} },
+    { entity_id: "binary_sensor.movimento_entrada", state: ent, attributes: { device_class: "motion" } },
+    { entity_id: "binary_sensor.movimento_sala", state: sala, attributes: { device_class: "motion" } },
+    { entity_id: "camera.entrada", state: "idle", attributes: {} },
+    { entity_id: "camera.sala", state: "idle", attributes: {} },
+  ];
+  detectar(e("off", "off", "off"), m, 0);
+  assert.match(detectar(e("on", "off", "off"), m, 1000)[0].texto, /Alarme da noite ligado/);
+  assert.equal(detectar(e("on", "off", "on"), m, 2000).length, 0); // sala não vigia com a família em casa
+  const r = detectar(e("on", "on", "on"), m, 3000);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].alarme, true);
+  assert.equal(r[0].local, "entrada");
+  assert.match(r[0].texto, /ALARME: movimento na entrada/);
+});

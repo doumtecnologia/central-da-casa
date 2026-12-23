@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.19.0] - 2026-12-23
+
+### Adicionado
+- **Câmeras**: entrada e fundo (iCSee, protocolo DVRIP pelo go2rtc), sala (webcam). Detecção de movimento com `ffmpeg_motion`, que só roda quando alguém está vigiando.
+- **Alarme da noite**:
+  - Às 20h o Coelho pergunta no Telegram se liga o alarme e repete a cada 15 min até alguém responder (até 23h45). "sim"/"não" respondem; "liga o alarme"/"desliga o alarme" a qualquer hora.
+  - Com o alarme ligado, só entrada e fundo vigiam. Movimento → foto no Telegram, sirene e aviso falado na Alexa, notificação crítica no celular (app do Home Assistant).
+  - Sem "ok" em 2 minutos, o Coelho liga para os moradores pelo Twilio.
+  - Desliga sozinho às 6h.
+- Banco (migração 0015): estado da pergunta e do disparo em `casas`; `alarme_perguntar`, `alarme_disparou`, `alarme_quem_ligar`; `processar_comando` ganha `alarme`, `sim_nao` e `visto`.
+- n8n: fluxo "Casa - alarme da noite (pergunta)"; o vigia ganha o ramo do alarme (Home Assistant `script.coelho_alarme`, espera de 2 min e ligação).
+
+### Mudado
+- Vigia a cada 3 s e foto pelo vídeo leve das câmeras externas (`camera.*_alerta`).
+- Sensibilidade dos detectores: 2% nas externas, 3% na sala.
+
 ## [0.18.0] - 2026-12-23
 
 ### Adicionado

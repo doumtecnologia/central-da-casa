@@ -11,6 +11,7 @@ const PHONE_ID = v("PHONE_ID");
 const CAMINHO = v("CAMINHO_WEBHOOK"); // parte secreta da URL do webhook
 const VERIFY = v("VERIFY_TOKEN");
 const HA_URL = v("HA_URL"); // ex.: http://192.168.100.6
+const TWILIO_DE = v("TWILIO_FROM"); // número Twilio (+1...) que faz a ligação do alarme
 const ALEXA = v("ALEXA_NOTIFY"); // ex.: notify.sala_de_estar_echo_dot_anunciar
 const ALEXA_APARELHO = v("ALEXA_DEVICE_ID"); // device_id do Echo no Home Assistant (para comandos de casa conectada)
 const SAIDA = process.env.SAIDA || __dirname;
@@ -26,6 +27,7 @@ const credWhatsApp = { httpHeaderAuth: { id: "", name: "WhatsApp token" } };
 const credHA = { httpHeaderAuth: { id: "", name: "HA token" } };
 const credTelegram = { telegramApi: { id: "", name: "Telegram casa" } };
 const credAnthropic = { httpHeaderAuth: { id: "", name: "Anthropic casa" } };
+const credTwilio = { twilioApi: { id: "", name: "Twilio casa" } };
 const credGroq = { httpHeaderAuth: { id: "", name: "Groq casa" } }; // Authorization: Bearer <chave do Groq>
 
 /** Casa conectada: se o banco devolveu `alexa`, o Echo executa o comando como se tivesse ouvido. */
@@ -67,7 +69,7 @@ function ramoModo(x, y) {
           genericAuthType: "httpHeaderAuth",
           sendBody: true,
           specifyBody: "json",
-          jsonBody: '={{ JSON.stringify({ entity_id: "input_boolean.casa_vazia" }) }}',
+          jsonBody: '={{ JSON.stringify({ entity_id: $json.ha_entidade || "input_boolean.casa_vazia" }) }}',
           options: {},
         },
       },
@@ -528,21 +530,86 @@ const vigia = {
         chatId: "={{ $('Para cada morador').item.json.chat_id }}",
         binaryData: true,
         binaryPropertyName: "data",
-        additionalFields: { caption: "={{ $('Para cada morador').item.json.texto }}" },
+        additionalFields: { caption: "={{ $('Para cada morador').item.json.texto }}", parse_mode: "HTML" },
       },
     },
     enviarTelegram("Avisar", [1320, 60], "={{ $json.chat_id }}", "={{ $json.texto }}", { onError: "continueRegularOutput" }),
+    // Alarme da noite: sirene e voz na Alexa (script no Home Assistant), marca o disparo e, sem "ok" em 2 min, liga.
+    {
+      id: id(), name: "É alarme?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [660, 340],
+      parameters: {
+        conditions: {
+          options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
+          conditions: [{ id: id(), leftValue: "={{ $json.alarme }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          combinator: "and",
+        },
+        options: {},
+      },
+    },
+    {
+      id: id(), name: "Sirene e Alexa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [880, 300],
+      credentials: credHA, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST", url: `${HA_URL}/api/services/script/coelho_alarme`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
+        sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ local: $json.local }) }}", options: { timeout: 10000 },
+      },
+    },
+    rpc("alarme_disparou", "={{ JSON.stringify({ p_local: $json.local }) }}", [880, 460], { name: "Marcar disparo" }),
+    {
+      id: id(), name: "Esperar 2 minutos", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [1100, 460],
+      webhookId: id(), parameters: { amount: 2, unit: "minutes" },
+    },
+    rpc("alarme_quem_ligar", "={{ JSON.stringify({ p_disparo: $json.disparo }) }}", [1320, 460], { name: "Ninguém respondeu?" }),
+    naoVazio("telefone", "Tem para quem ligar?", [1540, 460]),
+    {
+      id: id(), name: "Ligar (Twilio)", type: "n8n-nodes-base.twilio", typeVersion: 1, position: [1760, 440],
+      credentials: credTwilio, onError: "continueRegularOutput",
+      parameters: {
+        operation: "call",
+        from: TWILIO_DE,
+        to: "={{ $json.telefone }}",
+        twiml: true,
+        message:
+          "={{ '<Response><Say language=\"pt-BR\" voice=\"Polly.Camila\">Atenção. Aqui é o Coelho, da central da casa. O alarme da noite disparou: movimento ' + ($json.local === 'entrada' ? 'na entrada' : $json.local === 'fundo' ? 'no fundo' : 'em casa') + '. Ninguém respondeu no Telegram. Veja as fotos agora.</Say><Pause length=\"1\"/><Say language=\"pt-BR\" voice=\"Polly.Camila\">Repetindo: o alarme da noite disparou. Veja o Telegram.</Say></Response>' }}",
+      },
+    },
   ],
   connections: {
     "A cada 3 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
     "Estados do Home Assistant": { main: [[{ node: "Detectar", type: "main", index: 0 }]] },
-    Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }]] },
+    Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "É alarme?", type: "main", index: 0 }]] },
+    "É alarme?": { main: [[{ node: "Sirene e Alexa", type: "main", index: 0 }, { node: "Marcar disparo", type: "main", index: 0 }], []] },
+    "Marcar disparo": { main: [[{ node: "Esperar 2 minutos", type: "main", index: 0 }]] },
+    "Esperar 2 minutos": { main: [[{ node: "Ninguém respondeu?", type: "main", index: 0 }]] },
+    "Ninguém respondeu?": { main: [[{ node: "Tem para quem ligar?", type: "main", index: 0 }]] },
+    "Tem para quem ligar?": { main: [[{ node: "Ligar (Twilio)", type: "main", index: 0 }], []] },
     "Quem recebe": { main: [[{ node: "Para cada morador", type: "main", index: 0 }]] },
     "Para cada morador": { main: [[{ node: "Tem câmera?", type: "main", index: 0 }]] },
     "Tem câmera?": { main: [[{ node: "Foto da câmera", type: "main", index: 0 }], [{ node: "Avisar", type: "main", index: 0 }]] },
     "Foto da câmera": { main: [[{ node: "Avisar com foto", type: "main", index: 0 }]] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
+};
+
+
+/* ── Fluxo 8: alarme da noite — pergunta às 20h e repete a cada 15 min até alguém responder ── */
+const alarmePergunta = {
+  name: "Casa - alarme da noite (pergunta)",
+  nodes: [
+    {
+      id: id(), name: "20h às 23h45, a cada 15 min", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "cronExpression", expression: "0 0,15,30,45 20-23 * * *" }] } },
+    },
+    rpc("alarme_perguntar", "{}", [220, 0], { name: "Quem perguntar" }),
+    naoVazio("telegram_id", "Ainda sem resposta?", [440, 0]),
+    enviarTelegram("Perguntar", [660, -20], "={{ String($json.telegram_id) }}", "=🌙 Boa noite, {{ $json.nome.split(' ')[0] }}! Ligo o <b>alarme da noite</b>?\nResponda <b>sim</b> ou <b>não</b>.", { onError: "continueRegularOutput" }),
+  ],
+  connections: {
+    "20h às 23h45, a cada 15 min": { main: [[{ node: "Quem perguntar", type: "main", index: 0 }]] },
+    "Quem perguntar": { main: [[{ node: "Ainda sem resposta?", type: "main", index: 0 }]] },
+    "Ainda sem resposta?": { main: [[{ node: "Perguntar", type: "main", index: 0 }], []] },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
 
 /* ── Fluxo 3: Telegram (mesmo cérebro, outro canal) ── */
@@ -792,3 +859,4 @@ fs.writeFileSync(path.join(SAIDA, "comandos-painel.json"), JSON.stringify(comand
 console.log("fluxos gerados em", SAIDA);
 fs.writeFileSync(path.join(SAIDA, "analise-financeira.json"), JSON.stringify(analiseFinanceira, null, 2));
 fs.writeFileSync(path.join(SAIDA, "vigia.json"), JSON.stringify(vigia, null, 2));
+fs.writeFileSync(path.join(SAIDA, "alarme-pergunta.json"), JSON.stringify(alarmePergunta, null, 2));

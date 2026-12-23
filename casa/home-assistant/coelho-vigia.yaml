@@ -26,3 +26,13 @@ binary_sensor:
 #  - coelho_vigia_desliga: casa_vazia → off → ffmpeg.stop nos três sensores
 # O n8n ("Casa - vigia (casa vazia)") lê /api/states a cada 5 s e avisa no Telegram com a foto da câmera.
 #  - coelho_vigia_religa: detector caiu (unavailable por 30 s) com a casa vazia → ffmpeg.restart, e mais uma tentativa 30 s depois
+
+# Alarme da noite (23/12/2026)
+# Ajudante: input_boolean.alarme_noite ("Alarme da noite").
+# Automações:
+#  - coelho_vigia_detectores (substitui _liga/_desliga): casa vazia → as três câmeras; alarme da noite → só entrada e fundo; nada → tudo parado
+#  - coelho_vigia_religa: religa o detector que caiu enquanto deveria vigiar
+#  - coelho_alarme_6h: desliga o alarme às 6h
+# Script coelho_alarme (campo `local`): sirene amzn_sfx_scifi_alarm_04 três vezes no Echo, anúncio
+# "Atenção! Alarme da noite. Movimento na entrada/no fundo" e notificação crítica no app do celular
+# (channel alarm_stream, toca mesmo no silencioso).

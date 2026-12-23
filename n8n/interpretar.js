@@ -241,6 +241,13 @@ function interpretar(texto, agora = new Date()) {
 
   if (/^(oi|ola|ajuda|menu|help|comandos|\?|bom dia|boa tarde|boa noite|e ai)\b[\s!?.]*$/.test(n)) return { tipo: "ajuda" };
 
+  // Alarme da noite: "liga o alarme", "desliga o alarme"; "sim"/"não" respondem a pergunta das 20h; "ok" depois de um disparo.
+  if (/^(?:liga|ligar|ativa|ativar|arma|armar)\s+(?:o\s+)?alarme\b/.test(n)) return { tipo: "alarme", ligar: true };
+  if (/^(?:desliga|desligar|desativa|desativar|desarma|desarmar)\s+(?:o\s+)?alarme\b/.test(n)) return { tipo: "alarme", ligar: false };
+  if (/^(?:sim|s|pode|pode sim|claro|isso|bora|quero|liga sim)[\s!.]*$/.test(n)) return { tipo: "sim_nao", sim: true };
+  if (/^(?:nao|n|hoje nao|nao precisa|nem precisa|dispenso)[\s!.]*$/.test(n)) return { tipo: "sim_nao", sim: false };
+  if (/^(?:ok|okay|tudo bem|ta tudo bem|tudo certo|vi|visto|to vendo|estou vendo|falso alarme|sou eu|era eu|e eu|fui eu)[\s!.]*$/.test(n)) return { tipo: "visto" };
+
   // Modo casa vazia: "saímos", "estamos fora", "modo viagem" liga; "voltamos", "chegamos" desliga.
   if (/^(?:ja\s+)?(?:(?:liga|ligar|ativa|ativar|inicia|iniciar|entra|entrar)\s+(?:no\s+|o\s+)?)?modo\s+(?:viagem|casa vazia|ferias|fora|vigia)\b/.test(n) ||
       /^(?:ja\s+)?(?:saimos|sai de casa|saimos de casa|estamos fora|to fora|tamos fora|vamos viajar|viajamos|fomos viajar)\b/.test(n))

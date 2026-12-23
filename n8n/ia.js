@@ -13,9 +13,9 @@ const FERRAMENTA = {
     properties: {
       tipo: {
         type: "string",
-        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "comprovante", "ver_contas", "entrada", "receber", "ver_financas", "analise", "modo_casa", "responder"],
+        enum: ["adicionar", "concluir", "ver_lista", "lembrete", "ver_lembretes", "cancelar_lembrete", "casa", "conta", "pagar_conta", "comprovante", "ver_contas", "entrada", "receber", "ver_financas", "analise", "modo_casa", "alarme", "responder"],
         description:
-          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa por texto que pagou. comprovante: arquivo de comprovante de pagamento (PIX, boleto pago, recibo). ver_contas: o que falta pagar. entrada: anotar dinheiro que entra na casa (aluguel recebido de inquilino, salário, freela), com descricao, valor, data e mensal. receber: a pessoa avisa que um dinheiro esperado entrou (recebi o aluguel), com busca. ver_financas: resumo de quanto entra, sai e sobra no mês. analise: pergunta sobre o dinheiro da casa que pede pensar com os números (onde economizar, o que pagar primeiro, quanto dá para guardar, se dá para gastar com algo, previsão dos próximos meses), com pergunta. modo_casa: a casa ficou vazia (saíram, viajaram, ativar vigia das câmeras) com ligar true, ou voltaram para casa com ligar false. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
+          "adicionar/concluir/ver_lista: listas de compras e tarefas. lembrete: agendar aviso. ver_lembretes: agenda. cancelar_lembrete. casa: ligar, desligar ou ajustar aparelhos da casa (ar, TV, luzes) pela Alexa. conta: anotar uma conta a pagar (boleto, fatura, mensalidade). pagar_conta: a pessoa avisa por texto que pagou. comprovante: arquivo de comprovante de pagamento (PIX, boleto pago, recibo). ver_contas: o que falta pagar. entrada: anotar dinheiro que entra na casa (aluguel recebido de inquilino, salário, freela), com descricao, valor, data e mensal. receber: a pessoa avisa que um dinheiro esperado entrou (recebi o aluguel), com busca. ver_financas: resumo de quanto entra, sai e sobra no mês. analise: pergunta sobre o dinheiro da casa que pede pensar com os números (onde economizar, o que pagar primeiro, quanto dá para guardar, se dá para gastar com algo, previsão dos próximos meses), com pergunta. modo_casa: a casa ficou vazia (saíram, viajaram, ativar vigia das câmeras) com ligar true, ou voltaram para casa com ligar false. alarme: ligar ou desligar o alarme da noite (vigia das câmeras de fora com a família em casa), com ligar. responder: qualquer outra coisa (pergunta, conversa, pedido que a Central não faz).",
       },
       lista: { type: "string", description: "Nome da lista, minúsculo e sem acento: mercado, farmacia, casa, ou outro que a pessoa disser." },
       itens: {
@@ -40,7 +40,7 @@ const FERRAMENTA = {
       pergunta: { type: "string", description: "Em analise: a pergunta da pessoa, reescrita de forma clara e completa." },
       categoria: { type: "string", enum: ["aluguel", "salario", "extra", "outros"], description: "Em entrada." },
       mensal: { type: "boolean", description: "Em entrada: true se entra todo mês." },
-      ligar: { type: "boolean", description: "Em modo_casa: true ao sair de casa, false ao voltar." },
+      ligar: { type: "boolean", description: "Em modo_casa: true ao sair de casa, false ao voltar. Em alarme: true liga, false desliga." },
       comando: { type: "string", description: "Em casa: o pedido curto para a Alexa, no imperativo e sem a hora. Ex.: liga o ar da sala, desliga a tv. Se a pessoa pedir para depois, preencha quando (e recorrencia, se repetir)." },
     },
     required: ["tipo"],
@@ -179,6 +179,8 @@ function lerRespostaIA(resposta, agora = new Date()) {
       return { tipo: "ver_financas" };
     case "modo_casa":
       return { tipo: "modo_casa", ligar: e.ligar !== false };
+    case "alarme":
+      return { tipo: "alarme", ligar: e.ligar !== false };
     case "receber":
       return { tipo: "receber", busca: e.busca ? limpo(e.busca, 80) : "" };
     case "analise": {

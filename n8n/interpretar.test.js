@@ -150,3 +150,13 @@ test("modo casa vazia", () => {
   for (const f of ["voltamos", "Chegamos!", "desliga o modo viagem", "estamos em casa"]) assert.deepEqual(interpretar(f), { tipo: "modo_casa", ligar: false }, f);
   assert.equal(interpretar("liga o ar").tipo, "casa");
 });
+
+test("alarme da noite", () => {
+  assert.deepEqual(interpretar("liga o alarme"), { tipo: "alarme", ligar: true });
+  assert.deepEqual(interpretar("Desliga o alarme"), { tipo: "alarme", ligar: false });
+  assert.deepEqual(interpretar("Sim"), { tipo: "sim_nao", sim: true });
+  assert.deepEqual(interpretar("não"), { tipo: "sim_nao", sim: false });
+  assert.deepEqual(interpretar("ok"), { tipo: "visto" });
+  assert.deepEqual(interpretar("fui eu!"), { tipo: "visto" });
+  assert.equal(interpretar("liga o ar").tipo, "casa");
+});
