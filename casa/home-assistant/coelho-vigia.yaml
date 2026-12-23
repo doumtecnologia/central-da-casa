@@ -31,7 +31,7 @@ binary_sensor:
 # Ajudante: input_boolean.alarme_noite ("Alarme da noite").
 # Automações:
 #  - coelho_vigia_detectores (substitui _liga/_desliga): casa vazia → as três câmeras; alarme da noite → só entrada e fundo; nada → tudo parado
-#  - coelho_vigia_religa: religa o detector que caiu enquanto deveria vigiar
+#  - coelho_vigia_religa: religa o detector que caiu enquanto deveria vigiar (10 s caído → restart; mais uma tentativa 20 s depois)
 #  - coelho_alarme_6h: desliga o alarme às 6h
 # Script coelho_alarme (campo `local`): sirene amzn_sfx_scifi_alarm_04 três vezes no Echo, anúncio
 # "Atenção! Alarme da noite. Movimento na entrada/no fundo" e notificação crítica no app do celular
