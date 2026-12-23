@@ -38,3 +38,7 @@ binary_sensor:
 # (channel alarm_stream, toca mesmo no silencioso).
 # Sem "ok" no Telegram, o n8n chama o script de novo com insistencia: true (2 e 4 minutos depois).
 # Volume: o script guarda o volume do Echo, põe em 100% (e tira do mudo) antes da sirene e volta ao volume de antes 8 s depois do aviso.
+
+# Simular presença (23/12/2026)
+# Ajudante input_boolean.simular_presenca (ligado). Automação coelho_simular_presenca: às 19h, com a casa vazia,
+# espera 0–45 min, pede à Alexa "liga a tv" e, 140–210 min depois, "desliga a tv".

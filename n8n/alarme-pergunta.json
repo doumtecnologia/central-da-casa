@@ -2,7 +2,7 @@
   "name": "Casa - alarme da noite (pergunta)",
   "nodes": [
     {
-      "id": "39c08b46-75ac-4e9e-9f9a-59771082cab0",
+      "id": "533f4322-c860-410d-affc-84ea31c912e9",
       "name": "20h às 23h45, a cada 15 min",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "c51ffac9-97eb-46ea-9515-5067d6f3138e",
+      "id": "c4e03272-6598-4f76-8697-a5ff1b721dfa",
       "name": "Quem perguntar",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "039e5d25-46bc-44c1-9e9a-0e5e9ab4497f",
+      "id": "5406f49c-05b0-4e5e-bf6b-4f68f6c1ed58",
       "name": "Ainda sem resposta?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "eac91431-58eb-42a1-8752-f5fb3218529a",
+              "id": "8164964f-c4cb-4309-afc1-04d753d32256",
               "leftValue": "={{ $json.telegram_id }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "c84af9ae-6a1f-4795-a20f-e91f52a55a51",
+      "id": "3367ee78-0751-4f59-9f92-bc5c24bdd965",
       "name": "Perguntar",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,

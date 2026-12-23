@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.21.0] - 2026-12-23
+
+### Adicionado
+- **O Coelho olha a foto**: cada aviso com câmera passa pelo Claude (visão), que diz se é pessoa, animal, veículo ou nada, numa frase. No alarme da noite a sirene só toca com pessoa, veículo ou na dúvida; gato e sombra viram só uma mensagem.
+- **Visitas combinadas**: "a diarista vem quinta das 8 às 12" (pelo Claude), "visitas", "cancela a visita da diarista". Movimento nesse horário vem com "Provavelmente: a diarista".
+- **Casa fora do ar**: o n8n manda um batimento por minuto ao Supabase (com o estado do Home Assistant). Um job do próprio Supabase (pg_cron + pg_net) avisa no Telegram se ficar 5 minutos sem sinal; quando volta, o n8n avisa que voltou.
+- **Simular presença**: com a casa vazia, a TV liga à noite em horário variável e desliga mais tarde.
+- Banco: migrações 0017 (batimento, visitas, `contexto_vigia`) e 0018 (`verificar_batimento` e o job `casa-fora-do-ar`; token do bot no Vault).
+- n8n: vigia reorganizado e fluxo "Casa - batimento".
+
 ## [0.20.0] - 2026-12-23
 
 ### Adicionado

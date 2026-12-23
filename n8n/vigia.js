@@ -70,7 +70,70 @@ function detectar(estados, memoria, agora = Date.now()) {
     }
   }
   const hora = new Date(agora).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  return eventos.map((e) => ({ alarme: false, local: null, modos: null, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
+  return eventos.map((e) => ({ alarme: false, local: null, modos: null, hora, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
 }
 
-if (typeof module !== "undefined") module.exports = { detectar };
+// ── Claude olhando a foto ────────────────────────────────────────────────────────
+const MODELO_VISAO = "claude-haiku-5-5";
+const ONDE = (local) => (local === "entrada" ? "na entrada" : local === "fundo" ? "no fundo" : local === "sala" ? "na sala" : local ? "em " + local : "em casa");
+
+function montarPedidoVisao(local, base64, mime = "image/jpeg") {
+  return {
+    model: MODELO_VISAO,
+    max_tokens: 200,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: mime, data: base64 } },
+          {
+            type: "text",
+            text:
+              `Foto de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tirada porque o detector viu movimento. ` +
+              'Responda só com JSON, sem mais nada: {"categoria":"pessoa|animal|veiculo|nada|incerto","descricao":"uma frase curta em português do Brasil dizendo o que aparece"}. ' +
+              'Use "nada" quando só houver sombra, luz, chuva, folhas ou árvore mexendo. Use "incerto" se a imagem estiver escura ou borrada demais para saber. ' +
+              "Não identifique pessoas pelo nome nem tente adivinhar quem são.",
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function lerVisao(resposta) {
+  const texto = ((resposta && resposta.content) || []).filter((b) => b && b.type === "text").map((b) => b.text).join("");
+  const m = /\{[\s\S]*\}/.exec(texto);
+  try {
+    const j = JSON.parse(m ? m[0] : "");
+    const categoria = ["pessoa", "animal", "veiculo", "nada", "incerto"].includes(j.categoria) ? j.categoria : "incerto";
+    const descricao = String(j.descricao || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    return { categoria, descricao };
+  } catch {
+    return { categoria: "incerto", descricao: "" };
+  }
+}
+
+/** Texto final do aviso e se o alarme deve tocar a sirene. `visao` pode faltar (sem foto ou erro). */
+function compor(ev, visao, visita) {
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const v = visao || { categoria: "incerto", descricao: "" };
+  const olhar = v.descricao ? `\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : "";
+  const quem = visita ? `\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : "";
+  if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };
+  if (ev.alarme) {
+    const soar = ["pessoa", "veiculo", "incerto"].includes(v.categoria);
+    if (!soar)
+      return {
+        soar,
+        texto: `🌙 Alarme: movimento ${ONDE(ev.local)} · ${ev.hora}${olhar}\nParece ${v.categoria === "animal" ? "só um animal" : "nada demais"}, então não toquei a sirene.`,
+      };
+    return {
+      soar,
+      texto: `🚨 <b>ALARME: ${v.categoria === "veiculo" ? "veículo" : v.categoria === "pessoa" ? "pessoa" : "movimento"} ${ONDE(ev.local)}</b> · ${ev.hora}${olhar}${quem}\nResponda <b>ok</b> se estiver tudo bem. Sem resposta, a sirene toca de novo a cada 2 minutos.`,
+    };
+  }
+  const titulo = v.categoria === "pessoa" ? "Pessoa" : v.categoria === "veiculo" ? "Veículo" : v.categoria === "animal" ? "Animal" : "Movimento";
+  return { soar: false, texto: `👀 ${titulo} ${ONDE(ev.local)} · ${ev.hora}${olhar}${quem}` };
+}
+
+if (typeof module !== "undefined") module.exports = { detectar, montarPedidoVisao, lerVisao, compor };

@@ -89,3 +89,10 @@ test("IA: entrada, receber e análise", () => {
   assert.deepEqual(r({ tipo: "analise", pergunta: "Quanto dá para guardar por mês?" }), { tipo: "analise", pergunta: "Quanto dá para guardar por mês?" });
   assert.deepEqual(r({ tipo: "receber", busca: "aluguel da casa" }), { tipo: "receber", busca: "aluguel da casa" });
 });
+
+test("IA: visita", () => {
+  const r = (input) => lerRespostaIA({ content: [{ type: "tool_use", name: "registrar_acao", input }] });
+  assert.deepEqual(r({ tipo: "visita", nome: "a diarista", inicio: "2026-12-24T08:00:00-03:00", fim: "2026-12-24T12:00:00-03:00", semanal: true }),
+    { tipo: "visita", nome: "a diarista", inicio: "2026-12-24T11:00:00.000Z", fim: "2026-12-24T15:00:00.000Z", semanal: true });
+  assert.equal(r({ tipo: "visita", nome: "x", inicio: "a", fim: "b" }).tipo, "responder");
+});

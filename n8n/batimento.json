@@ -1,0 +1,226 @@
+{
+  "name": "Casa - batimento",
+  "nodes": [
+    {
+      "id": "93891ba0-e58b-4e52-8b53-27fa1cfa2024",
+      "name": "A cada minuto",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b1621f56-bd19-4aa5-960d-221c146ae5eb",
+      "name": "Home Assistant responde?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HA token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "__HA_URL__/api/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 8000
+        }
+      }
+    },
+    {
+      "id": "4d9dde7d-9232-4080-8353-43fcf788027d",
+      "name": "Bater",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/batimento",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_ha_ok: !!$json.message && !$json.error }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "0a8f46ea-3fd8-4bd9-bb70-2ea326f7217e",
+      "name": "Voltou?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d9f9986-3dc6-4736-94fc-f2a98039c348",
+              "leftValue": "={{ $json.voltou }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a286b33e-0e58-4a8d-81fe-f47e050d7f4c",
+      "name": "Moradores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -20
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/contexto_vigia",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "17467a84-ce02-48fd-b908-ab2d9d9e3bd5",
+      "name": "Avisar que voltou",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        -20
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram casa"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ String($json.telegram_id) }}",
+        "text": "=🐇 ✅ A casa voltou ao ar depois de {{ $('Bater').first().json.minutos_fora }} min. Câmeras, alarme e lembretes funcionando de novo.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "A cada minuto": {
+      "main": [
+        [
+          {
+            "node": "Home Assistant responde?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Home Assistant responde?": {
+      "main": [
+        [
+          {
+            "node": "Bater",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bater": {
+      "main": [
+        [
+          {
+            "node": "Voltou?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voltou?": {
+      "main": [
+        [
+          {
+            "node": "Moradores",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Moradores": {
+      "main": [
+        [
+          {
+            "node": "Avisar que voltou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  }
+}

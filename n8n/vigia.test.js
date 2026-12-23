@@ -70,3 +70,22 @@ test("mudança de modo leva o estado para o banco", () => {
   detectar(e("off"), m, 0);
   assert.deepEqual(detectar(e("on"), m, 1000)[0].modos, { casa_vazia: true, alarme: false });
 });
+
+test("Claude olhando a foto: leitura e texto", () => {
+  const { lerVisao, compor, montarPedidoVisao } = require("./vigia.js");
+  const p = montarPedidoVisao("entrada", "AAAA");
+  assert.equal(p.messages[0].content[0].source.data, "AAAA");
+  assert.deepEqual(lerVisao({ content: [{ type: "text", text: 'Claro: {"categoria":"pessoa","descricao":"uma pessoa no portão"}' }] }), { categoria: "pessoa", descricao: "uma pessoa no portão" });
+  assert.equal(lerVisao({ error: {} }).categoria, "incerto");
+  const ev = { local: "entrada", hora: "02:14", alarme: true, texto: "x" };
+  const com = compor(ev, { categoria: "pessoa", descricao: "uma pessoa no portão" }, null);
+  assert.equal(com.soar, true);
+  assert.match(com.texto, /ALARME: pessoa na entrada/);
+  const gato = compor(ev, { categoria: "animal", descricao: "um gato no muro" }, null);
+  assert.equal(gato.soar, false);
+  assert.match(gato.texto, /não toquei a sirene/);
+  assert.equal(compor(ev, null, null).soar, true); // sem foto: na dúvida, toca
+  const dia = compor({ local: "fundo", hora: "10:00", alarme: false }, { categoria: "pessoa", descricao: "uma mulher varrendo" }, "A diarista (08:00–12:00)");
+  assert.match(dia.texto, /Pessoa no fundo/);
+  assert.match(dia.texto, /Provavelmente: A diarista/);
+});

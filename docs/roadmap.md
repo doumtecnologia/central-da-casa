@@ -11,14 +11,14 @@
 2. App do Home Assistant no iPhone da Mariana (alerta crítico).
 3. Tudo roda num notebook só, em Wi-Fi: se ele desligar, não há vigia. Falta um aviso externo de "a casa ficou fora do ar".
 
+## Feito em 23/12
+Aviso de casa fora do ar, Claude olhando a foto, visitas combinadas, simular presença (0.21.0).
+
 ## Próximos passos sugeridos
 | Ideia | Valor | Esforço |
 |---|---|---|
-| Aviso "casa fora do ar" (Supabase cron sem sinal do vigia → mensagem) | alto | baixo |
-| O Claude olhar a foto do alarme (pessoa, animal, nada) e filtrar falso alarme | alto | médio |
-| Visitas combinadas ("diarista quinta 8–12") | médio | baixo |
 | Ligar casa vazia pela localização dos celulares (pergunta antes) | médio | médio |
-| Simular presença à noite (TV/luz pela Alexa) | médio | baixo |
 | Frigate (detecção de pessoas) se o notebook aguentar | alto | alto |
 | Extrato do Santander e DDA no financeiro | alto | médio |
 | Mariana no bot e no painel no dia a dia | alto | baixo |
+| Tablet como central fixa (painel + câmeras + alarme) | alto | baixo |

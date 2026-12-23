@@ -479,7 +479,19 @@ const analiseFinanceira = {
 };
 
 
-/* ── Fluxo 7: Coelho vigia (modo casa vazia) ── */
+/* ── Fluxo 7: Coelho vigia (casa vazia e alarme da noite) ──
+   Estados do HA → Detectar → (alerta no banco | modo espelhado | contexto: moradores e visita)
+   → com câmera: foto → Claude olha → Compor | sem câmera: Compor
+   → Telegram para cada morador (com foto) e, se for alarme com pessoa/veículo/incerto, sirene e insistência. */
+const sirene = (name, pos, jsonBody, extra = {}) => ({
+  id: id(), name, type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: pos,
+  credentials: credHA, onError: "continueRegularOutput",
+  parameters: {
+    method: "POST", url: `${HA_URL}/api/services/script/coelho_alarme`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
+    sendBody: true, specifyBody: "json", jsonBody, options: { timeout: 10000 },
+  },
+  ...extra,
+});
 const vigia = {
   name: "Casa - vigia (casa vazia)",
   nodes: [
@@ -499,100 +511,120 @@ const vigia = {
         jsCode: `${camadaVigia}\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));`,
       },
     },
-    rpc("registrar_alerta", "={{ JSON.stringify({ p_origem: $json.entity, p_texto: $json.texto }) }}", [660, 160], { name: "Guardar alerta" }),
-    { ...rpc("moradores_telegram", "{}", [660, -40], { name: "Quem recebe" }), executeOnce: true },
+    rpc("registrar_alerta", "={{ JSON.stringify({ p_origem: $json.entity, p_texto: $json.texto }) }}", [660, 220], { name: "Guardar alerta" }),
+    naoVazio("modos ? 'sim' : ''", "Mudou o modo?", [660, 380]),
+    rpc("sincronizar_modos", "={{ JSON.stringify({ p_casa_vazia: $json.modos.casa_vazia, p_alarme: $json.modos.alarme }) }}", [880, 380], { name: "Espelhar no banco" }),
+    { ...rpc("contexto_vigia", "{}", [660, 0], { name: "Contexto" }), executeOnce: true },
     {
-      id: id(), name: "Para cada morador", type: "n8n-nodes-base.code", typeVersion: 2, position: [880, -40],
-      parameters: {
-        mode: "runOnceForAllItems",
-        jsCode: "const eventos = $('Detectar').all().map((i) => i.json);\nconst gente = $input.all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn eventos.flatMap((e) => gente.map((m) => ({ json: { ...e, chat_id: String(m.telegram_id), texto: '🐇 ' + e.texto } })));",
-      },
+      id: id(), name: "Eventos", type: "n8n-nodes-base.code", typeVersion: 2, position: [880, 0],
+      parameters: { mode: "runOnceForAllItems", jsCode: "return $('Detectar').all().map((i) => ({ json: i.json }));" },
     },
-    naoVazio("camera", "Tem câmera?", [1100, -40]),
+    naoVazio("camera", "Tem câmera?", [1100, 0]),
     {
-      id: id(), name: "Foto da câmera", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1320, -120],
+      id: id(), name: "Foto da câmera", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1320, -100],
       credentials: credHA, onError: "continueRegularOutput",
       parameters: {
-        method: "GET",
-        url: `=${HA_URL}/api/camera_proxy/{{ $json.camera }}`,
-        authentication: "genericCredentialType",
-        genericAuthType: "httpHeaderAuth",
+        method: "GET", url: `=${HA_URL}/api/camera_proxy/{{ $json.camera }}`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
         options: { timeout: 15000, response: { response: { responseFormat: "file" } } },
       },
     },
     {
-      id: id(), name: "Avisar com foto", type: "n8n-nodes-base.telegram", typeVersion: 1.2, position: [1540, -120],
-      credentials: credTelegram, onError: "continueRegularOutput",
+      id: id(), name: "Pedir olhar", type: "n8n-nodes-base.code", typeVersion: 2, position: [1540, -100],
       parameters: {
-        operation: "sendPhoto",
-        chatId: "={{ $('Para cada morador').item.json.chat_id }}",
-        binaryData: true,
-        binaryPropertyName: "data",
-        additionalFields: { caption: "={{ $('Para cada morador').item.json.texto }}", parse_mode: "HTML" },
+        mode: "runOnceForAllItems",
+        jsCode: `${camadaVigia}\nconst saida = [];\nconst itens = $input.all();\nfor (let i = 0; i < itens.length; i++) {\n  const ev = $('Eventos').itemMatching(i).json;\n  let pedido = null;\n  try { const buf = await this.helpers.getBinaryDataBuffer(i, 'data'); pedido = montarPedidoVisao(ev.local, buf.toString('base64'), itens[i].binary.data.mimeType || 'image/jpeg'); } catch (e) {}\n  saida.push({ json: { evento: ev, pedido }, binary: itens[i].binary, pairedItem: i });\n}\nreturn saida;`,
       },
     },
-    enviarTelegram("Avisar", [1320, 60], "={{ $json.chat_id }}", "={{ $json.texto }}", { onError: "continueRegularOutput" }),
-    // Alarme da noite: sirene e voz na Alexa (script no Home Assistant), marca o disparo e, sem "ok", insiste a cada 2 min (até 3 vezes).
     {
-      id: id(), name: "É alarme?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [660, 340],
+      id: id(), name: "Claude olha a foto", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1760, -100],
+      credentials: credAnthropic, onError: "continueRegularOutput",
+      parameters: {
+        method: "POST", url: "https://api.anthropic.com/v1/messages", authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
+        sendHeaders: true, headerParameters: { parameters: [{ name: "anthropic-version", value: "2023-06-01" }] },
+        sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify($json.pedido || { model: 'x', max_tokens: 1, messages: [] }) }}",
+        options: { timeout: 20000 },
+      },
+    },
+    {
+      id: id(), name: "Compor com foto", type: "n8n-nodes-base.code", typeVersion: 2, position: [1980, -100],
+      parameters: {
+        mode: "runOnceForAllItems",
+        jsCode: `${camadaVigia}\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it, i) => {\n  const antes = $('Pedir olhar').itemMatching(i);\n  const ev = antes.json.evento;\n  const visao = antes.json.pedido ? lerVisao(it.json) : null;\n  const c = compor(ev, visao, visita);\n  return { json: { ...ev, ...c, visao }, binary: antes.binary, pairedItem: i };\n});`,
+      },
+    },
+    {
+      id: id(), name: "Compor sem foto", type: "n8n-nodes-base.code", typeVersion: 2, position: [1320, 120],
+      parameters: {
+        mode: "runOnceForAllItems",
+        jsCode: `${camadaVigia}\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it) => ({ json: { ...it.json, ...compor(it.json, null, visita) } }));`,
+      },
+    },
+    {
+      id: id(), name: "Para cada morador", type: "n8n-nodes-base.code", typeVersion: 2, position: [2200, 0],
+      parameters: {
+        mode: "runOnceForAllItems",
+        jsCode: "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn $input.all().flatMap((it) => gente.map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));",
+      },
+    },
+    {
+      id: id(), name: "Tem foto?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [2420, 0],
       parameters: {
         conditions: {
           options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
-          conditions: [{ id: id(), leftValue: "={{ $json.alarme }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          conditions: [{ id: id(), leftValue: "={{ !!($binary && $binary.data) }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
           combinator: "and",
         },
         options: {},
       },
     },
     {
-      id: id(), name: "Sirene e Alexa", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [880, 300],
-      credentials: credHA, onError: "continueRegularOutput",
+      id: id(), name: "Avisar com foto", type: "n8n-nodes-base.telegram", typeVersion: 1.2, position: [2640, -80],
+      credentials: credTelegram, onError: "continueRegularOutput",
       parameters: {
-        method: "POST", url: `${HA_URL}/api/services/script/coelho_alarme`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
-        sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ local: $json.local }) }}", options: { timeout: 10000 },
+        operation: "sendPhoto", chatId: "={{ $json.chat_id }}", binaryData: true, binaryPropertyName: "data",
+        additionalFields: { caption: "={{ $json.texto }}", parse_mode: "HTML" },
       },
     },
-    rpc("alarme_disparou", "={{ JSON.stringify({ p_local: $json.local }) }}", [880, 460], { name: "Marcar disparo" }),
-    naoVazio("modos ? 'sim' : ''", "Mudou o modo?", [660, 600]),
-    rpc("sincronizar_modos", "={{ JSON.stringify({ p_casa_vazia: $json.modos.casa_vazia, p_alarme: $json.modos.alarme }) }}", [880, 600], { name: "Espelhar no banco" }),
+    enviarTelegram("Avisar", [2640, 80], "={{ $json.chat_id }}", "={{ $json.texto }}", { onError: "continueRegularOutput" }),
+    // Alarme: só toca se o Claude viu pessoa, veículo ou não teve certeza.
     {
-      id: id(), name: "Esperar 2 minutos", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [1100, 460],
-      webhookId: id(), parameters: { amount: 2, unit: "minutes" },
-    },
-    rpc("alarme_quem_ligar", "={{ JSON.stringify({ p_disparo: $json.disparo }) }}", [1320, 460], { name: "Ninguém respondeu?" }),
-    naoVazio("telefone", "Tem para quem ligar?", [1540, 460]),
-    {
-      ...{
-        id: id(), name: "Insistir (2ª vez)", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1760, 440],
-        credentials: credHA, onError: "continueRegularOutput",
-        parameters: {
-          method: "POST", url: `${HA_URL}/api/services/script/coelho_alarme`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
-          sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}", options: { timeout: 10000 },
+      id: id(), name: "Tocar alarme?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [2200, 340],
+      parameters: {
+        conditions: {
+          options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
+          conditions: [{ id: id(), leftValue: "={{ $json.alarme === true && $json.soar === true }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          combinator: "and",
         },
+        options: {},
       },
-      executeOnce: true,
     },
-    { id: id(), name: "Esperar mais 2 minutos", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [1980, 440], webhookId: id(), parameters: { amount: 2, unit: "minutes" } },
-    rpc("alarme_quem_ligar", "={{ JSON.stringify({ p_disparo: $('Marcar disparo').item.json.disparo }) }}", [2200, 440], { name: "Ainda sem resposta?" }),
-    naoVazio("telefone", "Insistir de novo?", [2420, 440]),
-    {
-      ...{
-        id: id(), name: "Insistir (3ª vez)", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [2640, 420],
-        credentials: credHA, onError: "continueRegularOutput",
-        parameters: {
-          method: "POST", url: `${HA_URL}/api/services/script/coelho_alarme`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
-          sendBody: true, specifyBody: "json", jsonBody: "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}", options: { timeout: 10000 },
-        },
-      },
-      executeOnce: true,
-    },
+    sirene("Sirene e Alexa", [2420, 300], "={{ JSON.stringify({ local: $json.local }) }}"),
+    rpc("alarme_disparou", "={{ JSON.stringify({ p_local: $json.local }) }}", [2420, 460], { name: "Marcar disparo" }),
+    { id: id(), name: "Esperar 2 minutos", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [2640, 460], webhookId: id(), parameters: { amount: 2, unit: "minutes" } },
+    rpc("alarme_quem_ligar", "={{ JSON.stringify({ p_disparo: $json.disparo }) }}", [2860, 460], { name: "Ninguém respondeu?" }),
+    naoVazio("telefone", "Tem para quem ligar?", [3080, 460]),
+    sirene("Insistir (2ª vez)", [3300, 440], "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}", { executeOnce: true }),
+    { id: id(), name: "Esperar mais 2 minutos", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [3520, 440], webhookId: id(), parameters: { amount: 2, unit: "minutes" } },
+    rpc("alarme_quem_ligar", "={{ JSON.stringify({ p_disparo: $('Marcar disparo').item.json.disparo }) }}", [3740, 440], { name: "Ainda sem resposta?" }),
+    naoVazio("telefone", "Insistir de novo?", [3960, 440]),
+    sirene("Insistir (3ª vez)", [4180, 420], "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}", { executeOnce: true }),
   ],
   connections: {
     "A cada 3 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
     "Estados do Home Assistant": { main: [[{ node: "Detectar", type: "main", index: 0 }]] },
-    Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "É alarme?", type: "main", index: 0 }, { node: "Mudou o modo?", type: "main", index: 0 }]] },
+    Detectar: { main: [[{ node: "Contexto", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "Mudou o modo?", type: "main", index: 0 }]] },
     "Mudou o modo?": { main: [[{ node: "Espelhar no banco", type: "main", index: 0 }], []] },
-    "É alarme?": { main: [[{ node: "Sirene e Alexa", type: "main", index: 0 }, { node: "Marcar disparo", type: "main", index: 0 }], []] },
+    Contexto: { main: [[{ node: "Eventos", type: "main", index: 0 }]] },
+    Eventos: { main: [[{ node: "Tem câmera?", type: "main", index: 0 }]] },
+    "Tem câmera?": { main: [[{ node: "Foto da câmera", type: "main", index: 0 }], [{ node: "Compor sem foto", type: "main", index: 0 }]] },
+    "Foto da câmera": { main: [[{ node: "Pedir olhar", type: "main", index: 0 }]] },
+    "Pedir olhar": { main: [[{ node: "Claude olha a foto", type: "main", index: 0 }]] },
+    "Claude olha a foto": { main: [[{ node: "Compor com foto", type: "main", index: 0 }]] },
+    "Compor com foto": { main: [[{ node: "Para cada morador", type: "main", index: 0 }, { node: "Tocar alarme?", type: "main", index: 0 }]] },
+    "Compor sem foto": { main: [[{ node: "Para cada morador", type: "main", index: 0 }, { node: "Tocar alarme?", type: "main", index: 0 }]] },
+    "Para cada morador": { main: [[{ node: "Tem foto?", type: "main", index: 0 }]] },
+    "Tem foto?": { main: [[{ node: "Avisar com foto", type: "main", index: 0 }], [{ node: "Avisar", type: "main", index: 0 }]] },
+    "Tocar alarme?": { main: [[{ node: "Sirene e Alexa", type: "main", index: 0 }, { node: "Marcar disparo", type: "main", index: 0 }], []] },
     "Marcar disparo": { main: [[{ node: "Esperar 2 minutos", type: "main", index: 0 }]] },
     "Esperar 2 minutos": { main: [[{ node: "Ninguém respondeu?", type: "main", index: 0 }]] },
     "Ninguém respondeu?": { main: [[{ node: "Tem para quem ligar?", type: "main", index: 0 }]] },
@@ -601,14 +633,47 @@ const vigia = {
     "Esperar mais 2 minutos": { main: [[{ node: "Ainda sem resposta?", type: "main", index: 0 }]] },
     "Ainda sem resposta?": { main: [[{ node: "Insistir de novo?", type: "main", index: 0 }]] },
     "Insistir de novo?": { main: [[{ node: "Insistir (3ª vez)", type: "main", index: 0 }], []] },
-    "Quem recebe": { main: [[{ node: "Para cada morador", type: "main", index: 0 }]] },
-    "Para cada morador": { main: [[{ node: "Tem câmera?", type: "main", index: 0 }]] },
-    "Tem câmera?": { main: [[{ node: "Foto da câmera", type: "main", index: 0 }], [{ node: "Avisar", type: "main", index: 0 }]] },
-    "Foto da câmera": { main: [[{ node: "Avisar com foto", type: "main", index: 0 }]] },
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
 };
 
+/* ── Fluxo 9: batimento — a cada minuto diz ao Supabase que o notebook está vivo e se o HA responde ── */
+const batimento = {
+  name: "Casa - batimento",
+  nodes: [
+    {
+      id: id(), name: "A cada minuto", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "minutes", minutesInterval: 1 }] } },
+    },
+    {
+      id: id(), name: "Home Assistant responde?", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [220, 0],
+      credentials: credHA, onError: "continueRegularOutput",
+      parameters: { method: "GET", url: `${HA_URL}/api/`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth", options: { timeout: 8000 } },
+    },
+    rpc("batimento", "={{ JSON.stringify({ p_ha_ok: !!$json.message && !$json.error }) }}", [440, 0], { name: "Bater" }),
+    {
+      id: id(), name: "Voltou?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [660, 0],
+      parameters: {
+        conditions: {
+          options: { caseSensitive: true, leftValue: "", typeValidation: "loose", version: 2 },
+          conditions: [{ id: id(), leftValue: "={{ $json.voltou }}", rightValue: true, operator: { type: "boolean", operation: "true", singleValue: true } }],
+          combinator: "and",
+        },
+        options: {},
+      },
+    },
+    { ...rpc("contexto_vigia", "{}", [880, -20], { name: "Moradores" }), executeOnce: true },
+    enviarTelegram("Avisar que voltou", [1100, -20], "={{ String($json.telegram_id) }}", "=🐇 ✅ A casa voltou ao ar depois de {{ $('Bater').first().json.minutos_fora }} min. Câmeras, alarme e lembretes funcionando de novo.", { onError: "continueRegularOutput" }),
+  ],
+  connections: {
+    "A cada minuto": { main: [[{ node: "Home Assistant responde?", type: "main", index: 0 }]] },
+    "Home Assistant responde?": { main: [[{ node: "Bater", type: "main", index: 0 }]] },
+    Bater: { main: [[{ node: "Voltou?", type: "main", index: 0 }]] },
+    "Voltou?": { main: [[{ node: "Moradores", type: "main", index: 0 }], []] },
+    Moradores: { main: [[{ node: "Avisar que voltou", type: "main", index: 0 }]] },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
+};
 
 /* ── Fluxo 8: alarme da noite — pergunta às 20h e repete a cada 15 min até alguém responder ── */
 const alarmePergunta = {
@@ -878,3 +943,4 @@ console.log("fluxos gerados em", SAIDA);
 fs.writeFileSync(path.join(SAIDA, "analise-financeira.json"), JSON.stringify(analiseFinanceira, null, 2));
 fs.writeFileSync(path.join(SAIDA, "vigia.json"), JSON.stringify(vigia, null, 2));
 fs.writeFileSync(path.join(SAIDA, "alarme-pergunta.json"), JSON.stringify(alarmePergunta, null, 2));
+fs.writeFileSync(path.join(SAIDA, "batimento.json"), JSON.stringify(batimento, null, 2));

@@ -160,3 +160,9 @@ test("alarme da noite", () => {
   assert.deepEqual(interpretar("fui eu!"), { tipo: "visto" });
   assert.equal(interpretar("liga o ar").tipo, "casa");
 });
+
+test("visitas", () => {
+  assert.deepEqual(interpretar("visitas"), { tipo: "ver_visitas" });
+  assert.deepEqual(interpretar("cancela a visita da diarista"), { tipo: "cancelar_visita", busca: "diarista" });
+  assert.equal(interpretar("a diarista vem quinta das 8 às 12").tipo, "desconhecido"); // vai para o Claude
+});

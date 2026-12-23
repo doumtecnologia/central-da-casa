@@ -241,6 +241,11 @@ function interpretar(texto, agora = new Date()) {
 
   if (/^(oi|ola|ajuda|menu|help|comandos|\?|bom dia|boa tarde|boa noite|e ai)\b[\s!?.]*$/.test(n)) return { tipo: "ajuda" };
 
+  // Visitas: "visitas" lista; "cancela a visita da diarista". Marcar ("a diarista vem quinta das 8 às 12") fica com o Claude.
+  if (/^(?:as |ver |quais )?visitas(?: marcadas| combinadas)?\??$/.test(n)) return { tipo: "ver_visitas" };
+  if ((m = /^(?:cancela|cancelar|apaga|apagar|tira|tirar)\s+(?:a\s+)?visita(?:\s+d[aoe]s?\s+(.+))?$/.exec(n)))
+    return { tipo: "cancelar_visita", busca: m[1] ? limpar(original.slice(n.indexOf(m[1]))) : null };
+
   // Alarme da noite: "liga o alarme", "desliga o alarme"; "sim"/"não" respondem a pergunta das 20h; "ok" depois de um disparo.
   if (/^(?:liga|ligar|ativa|ativar|arma|armar)\s+(?:o\s+)?alarme\b/.test(n)) return { tipo: "alarme", ligar: true };
   if (/^(?:desliga|desligar|desativa|desativar|desarma|desarmar)\s+(?:o\s+)?alarme\b/.test(n)) return { tipo: "alarme", ligar: false };
