@@ -396,8 +396,8 @@ const comandosPainel = {
   name: "Casa - comandos do painel",
   nodes: [
     {
-      id: id(), name: "A cada 3 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
-      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 3 }] } },
+      id: id(), name: "A cada 2 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 2 }] } },
     },
     rpc("pegar_comandos_casa", "{}", [220, 0], { name: "Comandos pendentes" }),
     naoVazio("comando", "Tem comando?", [440, 0]),
@@ -496,8 +496,8 @@ const vigia = {
   name: "Casa - vigia (casa vazia)",
   nodes: [
     {
-      id: id(), name: "A cada 3 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
-      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 3 }] } },
+      id: id(), name: "A cada 2 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 2 }] } },
     },
     {
       id: id(), name: "Estados do Home Assistant", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [220, 0],
@@ -521,22 +521,29 @@ const vigia = {
     },
     naoVazio("camera", "Tem câmera?", [1100, 0]),
     {
-      id: id(), name: "Foto da câmera", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1320, -100],
+      id: id(), name: "Três fotos", type: "n8n-nodes-base.code", typeVersion: 2, position: [1320, -100],
+      parameters: {
+        mode: "runOnceForAllItems",
+        jsCode: "return $input.all().flatMap((it, i) => [0, 1, 2].map((k) => ({ json: { ...it.json, _ev: i, _seq: k }, pairedItem: i })));",
+      },
+    },
+    {
+      id: id(), name: "Foto da câmera", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1540, -100],
       credentials: credHA, onError: "continueRegularOutput",
       parameters: {
         method: "GET", url: `=${HA_URL}/api/camera_proxy/{{ $json.camera }}`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
-        options: { timeout: 15000, response: { response: { responseFormat: "file" } } },
+        options: { timeout: 15000, batching: { batch: { batchSize: 1, batchInterval: 500 } }, response: { response: { responseFormat: "file" } } },
       },
     },
     {
-      id: id(), name: "Pedir olhar", type: "n8n-nodes-base.code", typeVersion: 2, position: [1540, -100],
+      id: id(), name: "Pedir olhar", type: "n8n-nodes-base.code", typeVersion: 2, position: [1760, -100],
       parameters: {
         mode: "runOnceForAllItems",
-        jsCode: `${camadaVigia}\nconst saida = [];\nconst itens = $input.all();\nfor (let i = 0; i < itens.length; i++) {\n  const ev = $('Eventos').itemMatching(i).json;\n  let pedido = null;\n  try { const buf = await this.helpers.getBinaryDataBuffer(i, 'data'); pedido = montarPedidoVisao(ev.local, buf.toString('base64'), itens[i].binary.data.mimeType || 'image/jpeg'); } catch (e) {}\n  saida.push({ json: { evento: ev, pedido }, binary: itens[i].binary, pairedItem: i });\n}\nreturn saida;`,
+        jsCode: `${camadaVigia}\nconst itens = $input.all();\nconst grupos = new Map();\nfor (let i = 0; i < itens.length; i++) {\n  const ev = $('Três fotos').itemMatching(i).json;\n  if (!grupos.has(ev._ev)) grupos.set(ev._ev, { ev, idx: i, imagens: [], binarios: {} });\n  const g = grupos.get(ev._ev);\n  try {\n    const buf = await this.helpers.getBinaryDataBuffer(i, 'data');\n    g.binarios['f' + g.imagens.length] = itens[i].binary.data;\n    g.imagens.push({ base64: buf.toString('base64'), mime: itens[i].binary.data.mimeType || 'image/jpeg' });\n  } catch (e) {}\n}\nreturn [...grupos.values()].map((g) => {\n  const { _ev, _seq, ...evento } = g.ev;\n  return { json: { evento, fotos: g.imagens.length, pedido: g.imagens.length ? montarPedidoVisao(evento.local, g.imagens) : null }, binary: g.binarios, pairedItem: g.idx };\n});`,
       },
     },
     {
-      id: id(), name: "Claude olha a foto", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1760, -100],
+      id: id(), name: "Claude olha a foto", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1980, -100],
       credentials: credAnthropic, onError: "continueRegularOutput",
       parameters: {
         method: "POST", url: "https://api.anthropic.com/v1/messages", authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
@@ -549,7 +556,7 @@ const vigia = {
       id: id(), name: "Compor com foto", type: "n8n-nodes-base.code", typeVersion: 2, position: [1980, -100],
       parameters: {
         mode: "runOnceForAllItems",
-        jsCode: `${camadaVigia}\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it, i) => {\n  const antes = $('Pedir olhar').itemMatching(i);\n  const ev = antes.json.evento;\n  const visao = antes.json.pedido ? lerVisao(it.json) : null;\n  const c = compor(ev, visao, visita);\n  return { json: { ...ev, ...c, visao }, binary: antes.binary, pairedItem: i };\n});`,
+        jsCode: `${camadaVigia}\nconst visita = ($('Contexto').first().json || {}).visita || null;\nreturn $input.all().map((it, i) => {\n  const antes = $('Pedir olhar').itemMatching(i);\n  const ev = antes.json.evento;\n  const visao = antes.json.pedido ? lerVisao(it.json) : null;\n  const c = compor(ev, visao, visita);\n  const b = antes.binary || {};\n  const escolhida = b['f' + (((visao && visao.melhor) || 1) - 1)] || b.f0;\n  return { json: { ...ev, ...c, visao }, binary: escolhida ? { data: escolhida } : {}, pairedItem: i };\n});`,
       },
     },
     {
@@ -610,13 +617,14 @@ const vigia = {
     sirene("Insistir (3ª vez)", [4180, 420], "={{ JSON.stringify({ local: $json.local, insistencia: true }) }}", { executeOnce: true }),
   ],
   connections: {
-    "A cada 3 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
+    "A cada 2 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
     "Estados do Home Assistant": { main: [[{ node: "Detectar", type: "main", index: 0 }]] },
     Detectar: { main: [[{ node: "Contexto", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "Mudou o modo?", type: "main", index: 0 }]] },
     "Mudou o modo?": { main: [[{ node: "Espelhar no banco", type: "main", index: 0 }], []] },
     Contexto: { main: [[{ node: "Eventos", type: "main", index: 0 }]] },
     Eventos: { main: [[{ node: "Tem câmera?", type: "main", index: 0 }]] },
-    "Tem câmera?": { main: [[{ node: "Foto da câmera", type: "main", index: 0 }], [{ node: "Compor sem foto", type: "main", index: 0 }]] },
+    "Tem câmera?": { main: [[{ node: "Três fotos", type: "main", index: 0 }], [{ node: "Compor sem foto", type: "main", index: 0 }]] },
+    "Três fotos": { main: [[{ node: "Foto da câmera", type: "main", index: 0 }]] },
     "Foto da câmera": { main: [[{ node: "Pedir olhar", type: "main", index: 0 }]] },
     "Pedir olhar": { main: [[{ node: "Claude olha a foto", type: "main", index: 0 }]] },
     "Claude olha a foto": { main: [[{ node: "Compor com foto", type: "main", index: 0 }]] },

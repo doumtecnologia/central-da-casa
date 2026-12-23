@@ -2,8 +2,8 @@
   "name": "Casa - comandos do painel",
   "nodes": [
     {
-      "id": "5c6801ea-41da-462e-a340-3d070933609e",
-      "name": "A cada 3 segundos",
+      "id": "9fc842c5-613c-4266-99e4-f6869a0d94a3",
+      "name": "A cada 2 segundos",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
@@ -15,14 +15,14 @@
           "interval": [
             {
               "field": "seconds",
-              "secondsInterval": 3
+              "secondsInterval": 2
             }
           ]
         }
       }
     },
     {
-      "id": "f0765969-8142-484b-af61-902235822627",
+      "id": "b951feb9-222b-46de-aed9-8102c3103b85",
       "name": "Comandos pendentes",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "79dd5694-1940-4fdf-839a-55ce21095189",
+      "id": "f04f270f-8010-4c5b-8a08-5c8d8d36f1d1",
       "name": "Tem comando?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "e4228d4f-4221-4404-bae5-98c65e27d9b7",
+              "id": "0ee542a6-aebd-46e1-9040-4a1a18395693",
               "leftValue": "={{ $json.comando }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "da5d74fe-adb4-4b6e-90ff-91f2349ee7de",
+      "id": "b7579481-0506-45d2-9611-1de35f33e4da",
       "name": "Executar na Alexa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,

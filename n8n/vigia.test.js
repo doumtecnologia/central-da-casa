@@ -75,7 +75,9 @@ test("Claude olhando a foto: leitura e texto", () => {
   const { lerVisao, compor, montarPedidoVisao } = require("./vigia.js");
   const p = montarPedidoVisao("entrada", "AAAA");
   assert.equal(p.messages[0].content[0].source.data, "AAAA");
-  assert.deepEqual(lerVisao({ content: [{ type: "text", text: 'Claro: {"categoria":"pessoa","descricao":"uma pessoa no portão"}' }] }), { categoria: "pessoa", descricao: "uma pessoa no portão" });
+  const tres = montarPedidoVisao("entrada", [{ base64: "A" }, { base64: "B" }, { base64: "C" }]);
+  assert.equal(tres.messages[0].content.filter((c) => c.type === "image").length, 3);
+  assert.deepEqual(lerVisao({ content: [{ type: "text", text: 'Claro: {"melhor":2,"categoria":"pessoa","descricao":"uma pessoa no portão"}' }] }), { categoria: "pessoa", descricao: "uma pessoa no portão", melhor: 2 });
   assert.equal(lerVisao({ error: {} }).categoria, "incerto");
   const ev = { local: "entrada", hora: "02:14", alarme: true, texto: "x" };
   const com = compor(ev, { categoria: "pessoa", descricao: "uma pessoa no portão" }, null);

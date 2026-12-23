@@ -88,27 +88,24 @@ function detectar(estados, memoria, agora = Date.now()) {
 const MODELO_VISAO = "claude-haiku-5-5";
 const ONDE = (local) => (local === "entrada" ? "na entrada" : local === "fundo" ? "no fundo" : local === "sala" ? "na sala" : local ? "em " + local : "em casa");
 
-function montarPedidoVisao(local, base64, mime = "image/jpeg") {
-  return {
-    model: MODELO_VISAO,
-    max_tokens: 200,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: mime, data: base64 } },
-          {
-            type: "text",
-            text:
-              `Foto de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tirada porque o detector viu movimento. ` +
-              'Responda só com JSON, sem mais nada: {"categoria":"pessoa|animal|veiculo|nada|incerto","descricao":"uma frase curta em português do Brasil dizendo o que aparece"}. ' +
-              'Use "nada" quando só houver sombra, luz, chuva, folhas ou árvore mexendo. Use "incerto" se a imagem estiver escura ou borrada demais para saber. ' +
-              "Não identifique pessoas pelo nome nem tente adivinhar quem são.",
-          },
-        ],
-      },
-    ],
-  };
+/** `imagens`: uma ou mais fotos em sequência ({ base64, mime }). O Claude escolhe a que mostra melhor o que aconteceu. */
+function montarPedidoVisao(local, imagens, mime = "image/jpeg") {
+  const lista = (Array.isArray(imagens) ? imagens : [{ base64: imagens, mime }]).filter((i) => i && i.base64).slice(0, 3);
+  const conteudo = [];
+  lista.forEach((img, i) => {
+    if (lista.length > 1) conteudo.push({ type: "text", text: `Foto ${i + 1}:` });
+    conteudo.push({ type: "image", source: { type: "base64", media_type: img.mime || "image/jpeg", data: img.base64 } });
+  });
+  conteudo.push({
+    type: "text",
+    text:
+      `${lista.length > 1 ? `São ${lista.length} fotos seguidas (1,5 s entre elas)` : "Foto"} de câmera de segurança (${ONDE(local)}) de uma casa no Brasil, tiradas porque houve movimento. ` +
+      'Responda só com JSON, sem mais nada: {"melhor":N,"categoria":"pessoa|animal|veiculo|nada|incerto","descricao":"uma frase curta em português do Brasil dizendo o que aparece"}. ' +
+      '"melhor" é o número da foto em que se vê melhor a pessoa, o animal ou o veículo (1 se só houver uma). ' +
+      'Use "nada" quando só houver sombra, luz, chuva, folhas ou árvore mexendo em todas. Use "incerto" se estiverem escuras ou borradas demais para saber. ' +
+      "Não identifique pessoas pelo nome nem tente adivinhar quem são.",
+  });
+  return { model: MODELO_VISAO, max_tokens: 200, messages: [{ role: "user", content: conteudo }] };
 }
 
 function lerVisao(resposta) {
@@ -118,9 +115,10 @@ function lerVisao(resposta) {
     const j = JSON.parse(m ? m[0] : "");
     const categoria = ["pessoa", "animal", "veiculo", "nada", "incerto"].includes(j.categoria) ? j.categoria : "incerto";
     const descricao = String(j.descricao || "").replace(/\s+/g, " ").trim().slice(0, 200);
-    return { categoria, descricao };
+    const melhor = Number.isInteger(j.melhor) && j.melhor >= 1 && j.melhor <= 3 ? j.melhor : 1;
+    return { categoria, descricao, melhor };
   } catch {
-    return { categoria: "incerto", descricao: "" };
+    return { categoria: "incerto", descricao: "", melhor: 1 };
   }
 }
 

@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.23.0] - 2026-12-23
+
+### Mudado
+- **Fotos no momento certo**: antes a foto saía 6–8 s depois do movimento (a câmera abria o vídeo do zero) e a pessoa já tinha saído. Agora:
+  - canal de fotos no go2rtc (`entrada_foto`, `fundo_foto`: vídeo leve convertido em MJPEG, em que cada quadro já é uma foto) → `camera.*_alerta` responde em ~2 s;
+  - três fotos seguidas por aviso e o Claude escolhe a melhor (`melhor` na resposta);
+  - vigia confere a cada 2 s.
+- Campainha: filtro pelo pacote real do app da Allo (`com.interbra.smarteye`) e pela notificação "Tem uma visita".
+
+### Segurança
+- Abrir a API do go2rtc (porta 1984) para a rede interna foi descartado: ela controla o go2rtc inteiro. As fotos usam a porta de vídeo que já existia (8554).
+
 ## [0.22.0] - 2026-12-23
 
 ### Adicionado

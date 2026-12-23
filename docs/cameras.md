@@ -42,3 +42,12 @@ O Home Assistant roda numa VM do Hyper-V e não enxerga a webcam do Windows. O [
 - Caminho: o app do Home Assistant no celular do André lê as notificações (sensor "Last notification"). Notificação de um app da Intelbras → automação `coelho_campainha`: liga `input_boolean.campainha_tocou` por 20 s e a Alexa avisa "Tem alguém no portão".
 - O vigia trata a campainha sempre (com ou sem modo ligado): foto da câmera da entrada, descrição do Claude e visita combinada, para os dois moradores.
 - Depende do celular do André ligado e com o app Allo recebendo a chamada.
+
+## Fotos no momento certo (23/12)
+| Caminho | Tempo da foto |
+|---|---|
+| Home Assistant → RTSP H.264 (antes) | 6–8 s |
+| Home Assistant → canal MJPEG do go2rtc (`*_foto`) | ~2,2 s |
+| API do go2rtc direto | ~1 s (não usado: exigiria abrir a API de controle) |
+
+O vigia tira 3 fotos com 0,5 s entre o fim de uma e o início da outra e manda as três ao Claude, que devolve a melhor.
