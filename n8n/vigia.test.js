@@ -63,3 +63,10 @@ test("alarme da noite: só câmeras de fora e vira alarme", () => {
   assert.equal(r[0].local, "entrada");
   assert.match(r[0].texto, /ALARME: movimento na entrada/);
 });
+
+test("mudança de modo leva o estado para o banco", () => {
+  const m = {};
+  const e = (v) => [{ entity_id: "input_boolean.casa_vazia", state: v, attributes: {} }];
+  detectar(e("off"), m, 0);
+  assert.deepEqual(detectar(e("on"), m, 1000)[0].modos, { casa_vazia: true, alarme: false });
+});

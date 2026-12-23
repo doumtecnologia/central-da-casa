@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.20.0] - 2026-12-23
+
+### Adicionado
+- **Segurança no painel** (aba Casa): estado do modo casa vazia e do alarme da noite, último disparo e os últimos avisos das câmeras. Sem vídeo no painel, de propósito.
+- O vigia espelha no banco o estado dos modos sempre que mudam no Home Assistant (`sincronizar_modos`).
+- Resumo da manhã ganha o bloco **Noite** com os avisos das câmeras desde as 20h.
+- Alarme: o Echo vai a 100% durante o disparo e volta ao volume de antes.
+
+### Mudado
+- O bot se apresenta como **Coelho** no vínculo do Telegram e na ajuda.
+- Religação do detector que cai: 10 s (antes 30 s).
+- Editor de arquivos do Home Assistant desligado quando não está em uso.
+
 ## [0.19.0] - 2026-12-23
 
 ### Adicionado

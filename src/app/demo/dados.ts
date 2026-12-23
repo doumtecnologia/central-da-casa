@@ -408,3 +408,48 @@ export const fluxoDemo = () => {
     };
   });
 };
+
+/** Segurança: alarme da noite ligado desde as 20h de ontem, com um disparo. */
+export const segurancaDemo = () => {
+  const ontem20h = new Date(
+    Date.now() - ((new Date().getUTCHours() + 24 - 23) % 24) * 3_600_000,
+  );
+  return {
+    casa_vazia: false,
+    casa_vazia_desde: null,
+    alarme_noite: true,
+    alarme_noite_desde: ontem20h.toISOString(),
+    alarme_disparo_em: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+    alarme_disparo_local: "entrada",
+  };
+};
+
+export const alertasDemo = () => {
+  const h = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString();
+  return [
+    {
+      id: "al1",
+      origem: "binary_sensor.movimento_entrada",
+      texto: "🚨 <b>ALARME: movimento na entrada</b> · 02:14",
+      criado_em: h(5),
+    },
+    {
+      id: "al2",
+      origem: "input_boolean.alarme_noite",
+      texto: "🚨 Alarme da noite ligado: entrada e fundo vigiando. · 20:31",
+      criado_em: h(10),
+    },
+    {
+      id: "al3",
+      origem: "binary_sensor.movimento_fundo",
+      texto: "👀 Movimento: Movimento fundo · 15:02",
+      criado_em: h(30),
+    },
+    {
+      id: "al4",
+      origem: "input_boolean.casa_vazia",
+      texto: "🔒 Modo casa vazia ligado. Estou de olho nas câmeras. · 14:40",
+      criado_em: h(31),
+    },
+  ];
+};

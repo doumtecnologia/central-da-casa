@@ -67,3 +67,9 @@ Entradas e saídas do mês, fluxo de caixa com previsão, entradas (aluguéis) c
 ![Finanças no computador](img/telas/financas-desktop.png)
 
 ![Finanças no celular](img/telas/financas-celular.png)
+
+## Casa com segurança (0.20.0)
+
+Aparelhos pela Alexa e, embaixo, o estado do modo casa vazia e do alarme da noite com os últimos avisos das câmeras.
+
+![Casa e segurança no computador](img/telas/casa-seguranca-desktop.png)

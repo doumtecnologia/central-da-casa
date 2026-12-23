@@ -553,6 +553,8 @@ const vigia = {
       },
     },
     rpc("alarme_disparou", "={{ JSON.stringify({ p_local: $json.local }) }}", [880, 460], { name: "Marcar disparo" }),
+    naoVazio("modos ? 'sim' : ''", "Mudou o modo?", [660, 600]),
+    rpc("sincronizar_modos", "={{ JSON.stringify({ p_casa_vazia: $json.modos.casa_vazia, p_alarme: $json.modos.alarme }) }}", [880, 600], { name: "Espelhar no banco" }),
     {
       id: id(), name: "Esperar 2 minutos", type: "n8n-nodes-base.wait", typeVersion: 1.1, position: [1100, 460],
       webhookId: id(), parameters: { amount: 2, unit: "minutes" },
@@ -588,7 +590,8 @@ const vigia = {
   connections: {
     "A cada 3 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
     "Estados do Home Assistant": { main: [[{ node: "Detectar", type: "main", index: 0 }]] },
-    Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "É alarme?", type: "main", index: 0 }]] },
+    Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }, { node: "É alarme?", type: "main", index: 0 }, { node: "Mudou o modo?", type: "main", index: 0 }]] },
+    "Mudou o modo?": { main: [[{ node: "Espelhar no banco", type: "main", index: 0 }], []] },
     "É alarme?": { main: [[{ node: "Sirene e Alexa", type: "main", index: 0 }, { node: "Marcar disparo", type: "main", index: 0 }], []] },
     "Marcar disparo": { main: [[{ node: "Esperar 2 minutos", type: "main", index: 0 }]] },
     "Esperar 2 minutos": { main: [[{ node: "Ninguém respondeu?", type: "main", index: 0 }]] },

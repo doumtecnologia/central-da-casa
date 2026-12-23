@@ -22,6 +22,7 @@ function detectar(estados, memoria, agora = Date.now()) {
       entity: "input_boolean.casa_vazia",
       texto: vazia ? "🔒 Modo casa vazia ligado. Estou de olho nas câmeras." : "🏠 Modo casa vazia desligado. As câmeras param de avisar.",
       camera: null,
+      modos: { casa_vazia: vazia, alarme },
     });
   memoria.modo = vazia;
   if (memoria.alarme !== undefined && memoria.alarme !== alarme)
@@ -29,6 +30,7 @@ function detectar(estados, memoria, agora = Date.now()) {
       entity: "input_boolean.alarme_noite",
       texto: alarme ? "🚨 Alarme da noite ligado: entrada e fundo vigiando." : "🌅 Alarme da noite desligado.",
       camera: null,
+      modos: { casa_vazia: vazia, alarme },
     });
   memoria.alarme = alarme;
 
@@ -68,7 +70,7 @@ function detectar(estados, memoria, agora = Date.now()) {
     }
   }
   const hora = new Date(agora).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  return eventos.map((e) => ({ alarme: false, local: null, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
+  return eventos.map((e) => ({ alarme: false, local: null, modos: null, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
 }
 
 if (typeof module !== "undefined") module.exports = { detectar };

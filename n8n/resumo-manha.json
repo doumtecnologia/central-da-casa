@@ -2,7 +2,7 @@
   "name": "Casa - resumo da manhã",
   "nodes": [
     {
-      "id": "1e20f328-4505-4e5c-9165-65b322b0cb96",
+      "id": "bda514bc-bc72-4e48-aa34-e02c85f58653",
       "name": "Todo dia às 7h",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "37bce4e8-02a0-45e4-b867-cd3b207645cb",
+      "id": "5d5cebaf-b841-46f9-b8d1-316bebaf2b92",
       "name": "Montar resumos",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -48,7 +48,7 @@
       }
     },
     {
-      "id": "35ce75d9-3db5-4671-a5f3-25070ef6e8b9",
+      "id": "380cd000-8a83-4990-bb2b-1d6230d72ef2",
       "name": "Tem Telegram?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -66,7 +66,7 @@
           },
           "conditions": [
             {
-              "id": "ab0820f2-3d27-4c98-abf1-7477ecb79681",
+              "id": "11e114f9-f7c7-4ee2-b6ac-f7fec20d032b",
               "leftValue": "={{ $json.telegram_id }}",
               "rightValue": "",
               "operator": {
@@ -82,7 +82,7 @@
       }
     },
     {
-      "id": "1a7f3023-450b-4901-9eca-e0d02d1a2862",
+      "id": "05e75285-edd8-4282-9699-9bef8ef32980",
       "name": "Resumo no Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -107,7 +107,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "b726507a-18c3-47c5-bd98-70ff9c4cc384",
+      "id": "582578ab-a53e-4802-906d-f8d020393c22",
       "name": "Resumo no WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
