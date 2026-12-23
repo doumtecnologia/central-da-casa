@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.18.0] - 2026-12-23
+
+### Adicionado
+- **Câmera da sala**: webcam do notebook no Home Assistant pelo go2rtc (`casa/webcam`, `docs/cameras.md`).
+- **Modo casa vazia** pelo bot: "saímos", "estamos fora", "modo viagem" ligam; "voltamos", "chegamos" desligam. Liga a chave `input_boolean.casa_vazia` no Home Assistant.
+- **Coelho vigia** (n8n, a cada 5 s): com o modo ligado, avisa no Telegram, para todos os moradores, qualquer sensor de movimento, porta ou janela que disparar (com foto da câmera correspondente), câmera que sair do ar ou voltar, e quando o modo liga ou desliga. No máximo um aviso por sensor por minuto. Tudo fica registrado em `alertas`.
+- Banco (migração 0014): `casas.casa_vazia`, `alertas`, `moradores_telegram`, `registrar_alerta`; `processar_comando` ganha `modo_casa`.
+- `n8n/vigia.js` com testes.
+
 ## [0.17.0] - 2026-12-20
 
 ### Adicionado

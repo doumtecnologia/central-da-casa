@@ -241,6 +241,13 @@ function interpretar(texto, agora = new Date()) {
 
   if (/^(oi|ola|ajuda|menu|help|comandos|\?|bom dia|boa tarde|boa noite|e ai)\b[\s!?.]*$/.test(n)) return { tipo: "ajuda" };
 
+  // Modo casa vazia: "saímos", "estamos fora", "modo viagem" liga; "voltamos", "chegamos" desliga.
+  if (/^(?:ja\s+)?(?:(?:liga|ligar|ativa|ativar|inicia|iniciar|entra|entrar)\s+(?:no\s+|o\s+)?)?modo\s+(?:viagem|casa vazia|ferias|fora|vigia)\b/.test(n) ||
+      /^(?:ja\s+)?(?:saimos|sai de casa|saimos de casa|estamos fora|to fora|tamos fora|vamos viajar|viajamos|fomos viajar)\b/.test(n))
+    return { tipo: "modo_casa", ligar: true };
+  if (/^(?:ja\s+)?(?:voltamos|chegamos|cheguei|voltei|estamos em casa|to em casa|ja estou em casa|(?:desliga|desligar|desativa|desativar|sai|sair|encerra|encerrar)\s+(?:do\s+|o\s+)?modo\s+(?:viagem|casa vazia|ferias|fora|vigia))\b/.test(n))
+    return { tipo: "modo_casa", ligar: false };
+
   // Casa conectada: "liga o ar", "desliga a TV da sala", "abaixa o volume". Vai para a Alexa como texto.
   if (
     /^(?:alexa,?\s+)?(?:liga|ligar|desliga|desligar|acende|acender|apaga|apagar|aumenta|aumentar|abaixa|abaixar|diminui|diminuir|muda|mudar|coloca|colocar|poe|pausa|pausar|para de tocar)\s+(?:o |a |os |as )?(?:ar\b|ar[- ]condicionado|tv\b|televisao|luz|luzes|lampada|abajur|ventilador|som\b|volume|tomada|cafeteira|canal|temperatura)/.test(n)

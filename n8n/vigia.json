@@ -1,0 +1,343 @@
+{
+  "name": "Casa - vigia (casa vazia)",
+  "nodes": [
+    {
+      "id": "05cc7bb0-2a14-4de3-9527-0360594cc789",
+      "name": "A cada 5 segundos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "seconds",
+              "secondsInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a466567-a351-459f-87d6-4b4e5c6dfb17",
+      "name": "Estados do Home Assistant",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HA token"
+        }
+      },
+      "parameters": {
+        "method": "GET",
+        "url": "__HA_URL__/api/states",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      }
+    },
+    {
+      "id": "cee3e82b-16d3-487a-83ca-9adf7ef49d03",
+      "name": "Detectar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Coelho vigia: com o modo casa vazia ligado, transforma mudanças do Home Assistant em avisos.\n// detectar(estados, memoria, agora) → lista de { entity, texto, camera }. `memoria` é guardada entre execuções.\n\nconst TIPOS_SENSOR = [\"motion\", \"occupancy\", \"moving\", \"presence\", \"door\", \"opening\", \"window\", \"garage_door\", \"vibration\", \"sound\", \"tamper\"];\nconst INTERVALO_MIN_MS = 60_000; // no máximo um aviso por sensor por minuto\n\nfunction detectar(estados, memoria, agora = Date.now()) {\n  const por = Object.fromEntries(estados.map((s) => [s.entity_id, s]));\n  const cameras = Object.keys(por).filter((e) => e.startsWith(\"camera.\"));\n  const modo = por[\"input_boolean.casa_vazia\"] ? por[\"input_boolean.casa_vazia\"].state === \"on\" : false;\n  const eventos = [];\n  memoria.visto = memoria.visto || {};\n  memoria.ultimoAviso = memoria.ultimoAviso || {};\n\n  if (memoria.modo !== undefined && memoria.modo !== modo)\n    eventos.push({\n      entity: \"input_boolean.casa_vazia\",\n      texto: modo ? \"🔒 Modo casa vazia ligado. Estou de olho nas câmeras.\" : \"🏠 Modo casa vazia desligado. As câmeras param de avisar.\",\n      camera: null,\n    });\n  memoria.modo = modo;\n\n  for (const s of estados) {\n    const id = s.entity_id;\n    const sensor = id.startsWith(\"binary_sensor.\") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);\n    const cam = id.startsWith(\"camera.\");\n    if (!sensor && !cam) continue;\n    const antes = memoria.visto[id];\n    memoria.visto[id] = s.state;\n    if (!modo || antes === undefined || antes === s.state) continue;\n    const nome = (s.attributes || {}).friendly_name || id;\n\n    if (sensor && s.state === \"on\") {\n      if (memoria.ultimoAviso[id] !== undefined && agora - memoria.ultimoAviso[id] < INTERVALO_MIN_MS) continue;\n      memoria.ultimoAviso[id] = agora;\n      const base = id.replace(\"binary_sensor.\", \"\");\n      const camera = cameras.find((c) => base.includes(c.replace(\"camera.\", \"\"))) || null;\n      eventos.push({ entity: id, texto: `👀 Movimento: ${nome}`, camera });\n    } else if (cam && s.state === \"unavailable\") {\n      eventos.push({ entity: id, texto: `⚠️ A câmera ${nome} saiu do ar`, camera: null });\n    } else if (cam && antes === \"unavailable\") {\n      eventos.push({ entity: id, texto: `✅ A câmera ${nome} voltou`, camera: null });\n    }\n  }\n  const hora = new Date(agora).toLocaleTimeString(\"pt-BR\", { timeZone: \"America/Sao_Paulo\", hour: \"2-digit\", minute: \"2-digit\" });\n  return eventos.map((e) => ({ ...e, texto: `${e.texto} · ${hora}` }));\n}\n\nif (typeof module !== \"undefined\") module.exports = { detectar };\n\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));"
+      }
+    },
+    {
+      "id": "4952a6d9-93ed-48eb-b991-3f799a458deb",
+      "name": "Guardar alerta",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        160
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/registrar_alerta",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_origem: $json.entity, p_texto: $json.texto }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "793057e0-5b9d-4578-a847-b0609ef09fa5",
+      "name": "Quem recebe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -40
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Supabase casa"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "__SUPABASE_URL__/rest/v1/rpc/moradores_telegram",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "3005ae1a-a535-4168-8283-c8daea758dd5",
+      "name": "Para cada morador",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -40
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const eventos = $('Detectar').all().map((i) => i.json);\nconst gente = $input.all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn eventos.flatMap((e) => gente.map((m) => ({ json: { ...e, chat_id: String(m.telegram_id), texto: '🐇 ' + e.texto } })));"
+      }
+    },
+    {
+      "id": "4c727493-8b79-43e3-b278-de2040f3548f",
+      "name": "Tem câmera?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -40
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cf78a900-0a8c-4e88-8fdf-5bb840bf4ad4",
+              "leftValue": "={{ $json.camera }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "de5363d7-3056-471b-84bc-de159c3ef683",
+      "name": "Foto da câmera",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "HA token"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "GET",
+        "url": "=__HA_URL__/api/camera_proxy/{{ $json.camera }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "5efdea5d-6d39-4837-ae3f-a13d02c433e0",
+      "name": "Avisar com foto",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        -120
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram casa"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Para cada morador').item.json.chat_id }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {
+          "caption": "={{ $('Para cada morador').item.json.texto }}"
+        }
+      }
+    },
+    {
+      "id": "3fe457eb-0e35-4c10-9580-78c3e3b6fb11",
+      "name": "Avisar",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        60
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram casa"
+        }
+      },
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "A cada 5 segundos": {
+      "main": [
+        [
+          {
+            "node": "Estados do Home Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estados do Home Assistant": {
+      "main": [
+        [
+          {
+            "node": "Detectar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detectar": {
+      "main": [
+        [
+          {
+            "node": "Quem recebe",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Guardar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quem recebe": {
+      "main": [
+        [
+          {
+            "node": "Para cada morador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Para cada morador": {
+      "main": [
+        [
+          {
+            "node": "Tem câmera?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem câmera?": {
+      "main": [
+        [
+          {
+            "node": "Foto da câmera",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Foto da câmera": {
+      "main": [
+        [
+          {
+            "node": "Avisar com foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "none"
+  }
+}

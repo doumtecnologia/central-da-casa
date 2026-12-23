@@ -18,6 +18,7 @@ const SAIDA = process.env.SAIDA || __dirname;
 const interpretador = fs.readFileSync(path.join(__dirname, "interpretar.js"), "utf8");
 const camadaIA = fs.readFileSync(path.join(__dirname, "ia.js"), "utf8");
 const camadaFinanceira = fs.readFileSync(path.join(__dirname, "financeiro.js"), "utf8");
+const camadaVigia = fs.readFileSync(path.join(__dirname, "vigia.js"), "utf8");
 const id = () => crypto.randomUUID();
 
 const credSupabase = { httpHeaderAuth: { id: "", name: "Supabase casa" } };
@@ -48,6 +49,30 @@ function ramoAlexa(x, y) {
       },
     ],
     connections: { "Comando para a Alexa?": { main: [[{ node: "Executar na Alexa", type: "main", index: 0 }], []] } },
+  };
+}
+
+/** Modo casa vazia: o banco responde com ha_servico (turn_on/turn_off) e o n8n liga ou desliga a chave no Home Assistant. */
+function ramoModo(x, y) {
+  return {
+    nodes: [
+      naoVazio("ha_servico", "Mudar modo da casa?", [x, y]),
+      {
+        id: id(), name: "Chave casa vazia", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [x + 220, y - 20],
+        credentials: credHA, onError: "continueRegularOutput",
+        parameters: {
+          method: "POST",
+          url: `=${HA_URL}/api/services/input_boolean/{{ $json.ha_servico }}`,
+          authentication: "genericCredentialType",
+          genericAuthType: "httpHeaderAuth",
+          sendBody: true,
+          specifyBody: "json",
+          jsonBody: '={{ JSON.stringify({ entity_id: "input_boolean.casa_vazia" }) }}',
+          options: {},
+        },
+      },
+    ],
+    connections: { "Mudar modo da casa?": { main: [[{ node: "Chave casa vazia", type: "main", index: 0 }], []] } },
   };
 }
 
@@ -453,6 +478,73 @@ const analiseFinanceira = {
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
 };
 
+
+/* ── Fluxo 7: Coelho vigia (modo casa vazia) ── */
+const vigia = {
+  name: "Casa - vigia (casa vazia)",
+  nodes: [
+    {
+      id: id(), name: "A cada 5 segundos", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
+      parameters: { rule: { interval: [{ field: "seconds", secondsInterval: 5 }] } },
+    },
+    {
+      id: id(), name: "Estados do Home Assistant", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [220, 0],
+      credentials: credHA,
+      parameters: { method: "GET", url: `${HA_URL}/api/states`, authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth", options: { timeout: 10000 } },
+    },
+    {
+      id: id(), name: "Detectar", type: "n8n-nodes-base.code", typeVersion: 2, position: [440, 0],
+      parameters: {
+        mode: "runOnceForAllItems",
+        jsCode: `${camadaVigia}\nconst memoria = $getWorkflowStaticData('global');\nreturn detectar($input.all().map((i) => i.json), memoria, Date.now()).map((e) => ({ json: e }));`,
+      },
+    },
+    rpc("registrar_alerta", "={{ JSON.stringify({ p_origem: $json.entity, p_texto: $json.texto }) }}", [660, 160], { name: "Guardar alerta" }),
+    { ...rpc("moradores_telegram", "{}", [660, -40], { name: "Quem recebe" }), executeOnce: true },
+    {
+      id: id(), name: "Para cada morador", type: "n8n-nodes-base.code", typeVersion: 2, position: [880, -40],
+      parameters: {
+        mode: "runOnceForAllItems",
+        jsCode: "const eventos = $('Detectar').all().map((i) => i.json);\nconst gente = $input.all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn eventos.flatMap((e) => gente.map((m) => ({ json: { ...e, chat_id: String(m.telegram_id), texto: '🐇 ' + e.texto } })));",
+      },
+    },
+    naoVazio("camera", "Tem câmera?", [1100, -40]),
+    {
+      id: id(), name: "Foto da câmera", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [1320, -120],
+      credentials: credHA, onError: "continueRegularOutput",
+      parameters: {
+        method: "GET",
+        url: `=${HA_URL}/api/camera_proxy/{{ $json.camera }}`,
+        authentication: "genericCredentialType",
+        genericAuthType: "httpHeaderAuth",
+        options: { timeout: 15000, response: { response: { responseFormat: "file" } } },
+      },
+    },
+    {
+      id: id(), name: "Avisar com foto", type: "n8n-nodes-base.telegram", typeVersion: 1.2, position: [1540, -120],
+      credentials: credTelegram, onError: "continueRegularOutput",
+      parameters: {
+        operation: "sendPhoto",
+        chatId: "={{ $('Para cada morador').item.json.chat_id }}",
+        binaryData: true,
+        binaryPropertyName: "data",
+        additionalFields: { caption: "={{ $('Para cada morador').item.json.texto }}" },
+      },
+    },
+    enviarTelegram("Avisar", [1320, 60], "={{ $json.chat_id }}", "={{ $json.texto }}", { onError: "continueRegularOutput" }),
+  ],
+  connections: {
+    "A cada 5 segundos": { main: [[{ node: "Estados do Home Assistant", type: "main", index: 0 }]] },
+    "Estados do Home Assistant": { main: [[{ node: "Detectar", type: "main", index: 0 }]] },
+    Detectar: { main: [[{ node: "Quem recebe", type: "main", index: 0 }, { node: "Guardar alerta", type: "main", index: 0 }]] },
+    "Quem recebe": { main: [[{ node: "Para cada morador", type: "main", index: 0 }]] },
+    "Para cada morador": { main: [[{ node: "Tem câmera?", type: "main", index: 0 }]] },
+    "Tem câmera?": { main: [[{ node: "Foto da câmera", type: "main", index: 0 }], [{ node: "Avisar", type: "main", index: 0 }]] },
+    "Foto da câmera": { main: [[{ node: "Avisar com foto", type: "main", index: 0 }]] },
+  },
+  settings: { executionOrder: "v1", timezone: "America/Sao_Paulo", saveDataSuccessExecution: "none" },
+};
+
 /* ── Fluxo 3: Telegram (mesmo cérebro, outro canal) ── */
 const codigoTelegram = `${interpretador}
 // ── n8n: mensagem do Telegram → ação ──
@@ -488,6 +580,7 @@ return [{ json: { ...base, rota: "comando", texto, acao } }];
 
 const iaTelegram = ramoIA(660, 0, "Gravar no Supabase");
 const alexaTelegram = ramoAlexa(1720, 260);
+const modoTelegram = ramoModo(1720, 420);
 const telegram = {
   name: "Casa - Telegram entrada",
   nodes: [
@@ -540,6 +633,7 @@ return { json: { chat_id: $('Interpretar').item.json.chat_id, texto: antes + htm
     enviarTelegram("Responder", [2160, 80], "={{ $json.chat_id }}", "={{ $json.texto }}"),
     ...iaTelegram.nodes,
     ...alexaTelegram.nodes,
+    ...modoTelegram.nodes,
     rpc("eh_morador_telegram", "={{ JSON.stringify({ p_telegram_id: $json.chat_id }) }}", [660, -620], { name: "É da casa? (áudio)" }),
     {
       id: id(), name: "Morador do áudio?", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [880, -620],
@@ -678,13 +772,14 @@ return { json: { ...resto, acao: acao.tipo === "desconhecido" ? falhou : acao.ti
     "Claude lê o arquivo": { main: [[{ node: "Ler conta", type: "main", index: 0 }]] },
     "Ler conta": { main: [[{ node: "Gravar no Supabase", type: "main", index: 0 }]] },
     "Ligar Telegram": { main: [[{ node: "Formatar", type: "main", index: 0 }]] },
-    "Gravar no Supabase": { main: [[{ node: "Formatar", type: "main", index: 0 }, { node: "Comando para a Alexa?", type: "main", index: 0 }]] },
+    "Gravar no Supabase": { main: [[{ node: "Formatar", type: "main", index: 0 }, { node: "Comando para a Alexa?", type: "main", index: 0 }, { node: "Mudar modo da casa?", type: "main", index: 0 }]] },
     Formatar: { main: [[{ node: "Pedir contato?", type: "main", index: 0 }]] },
     "Pedir contato?": {
       main: [[{ node: "Responder com botão", type: "main", index: 0 }], [{ node: "Responder", type: "main", index: 0 }]],
     },
     ...iaTelegram.connections,
     ...alexaTelegram.connections,
+    ...modoTelegram.connections,
   },
   settings: { executionOrder: "v1", timezone: "America/Sao_Paulo" },
 };
@@ -696,3 +791,4 @@ fs.writeFileSync(path.join(SAIDA, "resumo-manha.json"), JSON.stringify(resumo, n
 fs.writeFileSync(path.join(SAIDA, "comandos-painel.json"), JSON.stringify(comandosPainel, null, 2));
 console.log("fluxos gerados em", SAIDA);
 fs.writeFileSync(path.join(SAIDA, "analise-financeira.json"), JSON.stringify(analiseFinanceira, null, 2));
+fs.writeFileSync(path.join(SAIDA, "vigia.json"), JSON.stringify(vigia, null, 2));

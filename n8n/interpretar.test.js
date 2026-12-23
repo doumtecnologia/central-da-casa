@@ -144,3 +144,9 @@ test("finanças pelo bot", () => {
   assert.deepEqual(interpretar("caiu o aluguel"), { tipo: "receber", busca: "aluguel" });
   assert.equal(interpretar("paguei a luz").tipo, "pagar_conta");
 });
+
+test("modo casa vazia", () => {
+  for (const f of ["saímos", "Estamos fora", "modo viagem", "ativa o modo casa vazia", "vamos viajar amanhã"]) assert.deepEqual(interpretar(f), { tipo: "modo_casa", ligar: true }, f);
+  for (const f of ["voltamos", "Chegamos!", "desliga o modo viagem", "estamos em casa"]) assert.deepEqual(interpretar(f), { tipo: "modo_casa", ligar: false }, f);
+  assert.equal(interpretar("liga o ar").tipo, "casa");
+});

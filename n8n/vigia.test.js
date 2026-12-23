@@ -1,0 +1,33 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { detectar } = require("./vigia.js");
+
+const est = (modo, mov, cam = "idle") => [
+  { entity_id: "input_boolean.casa_vazia", state: modo, attributes: {} },
+  { entity_id: "binary_sensor.movimento_sala", state: mov, attributes: { device_class: "motion", friendly_name: "Movimento sala" } },
+  { entity_id: "camera.sala", state: cam, attributes: { friendly_name: "Câmera da sala" } },
+];
+
+test("só avisa com o modo ligado e só na mudança", () => {
+  const m = {};
+  assert.equal(detectar(est("off", "off"), m, 0).length, 0);
+  assert.equal(detectar(est("off", "on"), m, 1000).length, 0); // casa ocupada: nada
+  const ligou = detectar(est("on", "off"), m, 2000);
+  assert.equal(ligou.length, 1);
+  assert.match(ligou[0].texto, /Modo casa vazia ligado/);
+  const mov = detectar(est("on", "on"), m, 3000);
+  assert.equal(mov.length, 1);
+  assert.equal(mov[0].camera, "camera.sala");
+  assert.equal(detectar(est("on", "on"), m, 4000).length, 0); // continua ligado: não repete
+  detectar(est("on", "off"), m, 5000);
+  assert.equal(detectar(est("on", "on"), m, 30000).length, 0); // menos de 1 minuto
+  assert.equal(detectar(est("on", "off"), m, 70000).length, 0);
+  assert.equal(detectar(est("on", "on"), m, 80000).length, 1);
+});
+
+test("câmera fora do ar", () => {
+  const m = {};
+  detectar(est("on", "off"), m, 0);
+  assert.match(detectar(est("on", "off", "unavailable"), m, 1000)[0].texto, /saiu do ar/);
+  assert.match(detectar(est("on", "off", "idle"), m, 2000)[0].texto, /voltou/);
+});
