@@ -453,3 +453,29 @@ export const alertasDemo = () => {
     },
   ];
 };
+
+export const visitasDemo = () => {
+  const proxQuinta = new Date(
+    Date.now() + ((4 - new Date().getUTCDay() + 7) % 7 || 7) * 86_400_000,
+  );
+  const d = proxQuinta.toISOString().slice(0, 10);
+  return [
+    {
+      id: "vi1",
+      nome: "A diarista",
+      inicio: `${d}T11:00:00Z`,
+      fim: `${d}T15:00:00Z`,
+      semanal: true,
+    },
+  ];
+};
+
+export const saudeDemo = () => {
+  const agora = Date.now();
+  return {
+    ultimo_batimento: new Date(agora - 40_000).toISOString(),
+    ha_ok_em: new Date(agora - 40_000).toISOString(),
+    fora_desde: null,
+    agora: new Date(agora).toISOString(),
+  };
+};

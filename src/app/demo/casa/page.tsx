@@ -4,7 +4,9 @@ import {
   alertasDemo,
   aparelhosDemo,
   comandosDemo,
+  saudeDemo,
   segurancaDemo,
+  visitasDemo,
 } from "../dados";
 import { PainelSeguranca } from "@/ui/seguranca";
 import { TelaCasa } from "@/ui/telas-casa";
@@ -18,7 +20,12 @@ export default async function DemoCasa() {
         recentes={comandosDemo()}
         comandar={nada}
       />
-      <PainelSeguranca estado={segurancaDemo()} alertas={alertasDemo()} />
+      <PainelSeguranca
+        estado={segurancaDemo()}
+        alertas={alertasDemo()}
+        visitas={visitasDemo()}
+        saude={saudeDemo()}
+      />
     </>
   );
 }

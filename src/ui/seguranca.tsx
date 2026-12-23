@@ -16,6 +16,19 @@ export type Alerta = {
   texto: string;
   criado_em: string;
 };
+export type Visita = {
+  id: string;
+  nome: string;
+  inicio: string;
+  fim: string;
+  semanal: boolean;
+};
+export type Saude = {
+  ultimo_batimento: string | null;
+  ha_ok_em: string | null;
+  fora_desde: string | null;
+  agora: string;
+};
 
 const quando = new Intl.DateTimeFormat("pt-BR", {
   timeZone: FUSO,
@@ -30,6 +43,46 @@ const limpar = (t: string) =>
     .replace(/<[^>]+>/g, "")
     .replace(/\s·\s\d\d:\d\d/, "")
     .split("\n")[0];
+
+const hora = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO,
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const diaSemana = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: FUSO,
+  weekday: "long",
+});
+
+/** No ar se o notebook deu sinal nos últimos 5 min e o Home Assistant respondeu. */
+function situacaoCasa(s: Saude | null) {
+  if (!s?.ultimo_batimento)
+    return {
+      cor: "bg-suave",
+      tom: "text-suave",
+      texto: "Ainda sem sinal do notebook",
+    };
+  const agora = new Date(s.agora).getTime();
+  const min = (t: string | null) =>
+    t ? (agora - new Date(t).getTime()) / 60000 : Infinity;
+  if (s.fora_desde || min(s.ultimo_batimento) > 5)
+    return {
+      cor: "bg-alerta",
+      tom: "text-alerta",
+      texto: `Fora do ar: último sinal às ${hora.format(new Date(s.ultimo_batimento))}`,
+    };
+  if (min(s.ha_ok_em) > 5)
+    return {
+      cor: "bg-atencao",
+      tom: "text-atencao",
+      texto: "Notebook no ar, mas o Home Assistant não responde",
+    };
+  return {
+    cor: "bg-ok",
+    tom: "text-ok",
+    texto: `Casa no ar · último sinal às ${hora.format(new Date(s.ultimo_batimento))}`,
+  };
+}
 
 function Modo({
   ligado,
@@ -72,10 +125,15 @@ function Modo({
 export function PainelSeguranca({
   estado,
   alertas,
+  visitas = [],
+  saude = null,
 }: {
   estado: EstadoSeguranca | null;
   alertas: Alerta[];
+  visitas?: Visita[];
+  saude?: Saude | null;
 }) {
+  const casa = situacaoCasa(saude);
   const e = estado ?? {
     casa_vazia: false,
     casa_vazia_desde: null,
@@ -115,6 +173,29 @@ export function PainelSeguranca({
             Último disparo: {quando.format(new Date(e.alarme_disparo_em))}
             {e.alarme_disparo_local ? ` (${e.alarme_disparo_local})` : ""}
           </p>
+        )}
+        <p
+          className={`mt-3 flex items-center gap-2 text-[13px] font-semibold ${casa.tom}`}
+        >
+          <span className={`size-2 rounded-full ${casa.cor}`} />
+          {casa.texto}
+        </p>
+        {visitas.length > 0 && (
+          <div className="mt-4 border-t border-dashed border-borda pt-3">
+            <p className="text-[13px] font-bold">Visitas combinadas</p>
+            <ul className="mt-1 space-y-1 text-[13px] text-suave">
+              {visitas.map((v) => (
+                <li key={v.id}>
+                  👋 {v.nome} ·{" "}
+                  {v.semanal
+                    ? `toda ${diaSemana.format(new Date(v.inicio))}`
+                    : quando.format(new Date(v.inicio))}
+                  , {hora.format(new Date(v.inicio))}–
+                  {hora.format(new Date(v.fim))}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <p className="mt-3 text-[12px] text-suave">
           O vídeo fica só dentro de casa, no Home Assistant. Aqui aparecem só os

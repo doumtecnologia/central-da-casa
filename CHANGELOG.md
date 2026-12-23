@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.21.1] - 2026-12-23
+
+### Adicionado
+- Painel (Casa → Segurança): "Casa no ar · último sinal às 12:05" (ou fora do ar, ou Home Assistant sem responder) e a lista de visitas combinadas.
+
+### Manutenção
+- Home Assistant: backup completo antes de atualizar; Core 2026.12.2 → 2026.12.3 e Tailscale 0.32.1 → 0.32.2.
+
 ## [0.21.0] - 2026-12-23
 
 ### Adicionado
