@@ -3,8 +3,8 @@
 | Câmera | Onde | Como chega no Home Assistant | Entidade |
 |---|---|---|---|
 | Webcam do notebook | Sala (interna) | go2rtc no Windows → `rtsp://192.168.100.1:8554/sala` (Generic Camera) | `camera.sala` |
-| iCSee | Entrada | a fazer: RTSP 554 / ONVIF 8899 pelo IP da câmera | — |
-| iCSee | Fundo | a fazer | — |
+| iCSee (192.168.15.9) | Entrada | go2rtc (protocolo DVRIP, porta 34567) → `rtsp://192.168.100.1:8554/entrada` | `camera.entrada` |
+| iCSee (192.168.15.13) | Fundo | go2rtc (DVRIP) → `rtsp://192.168.100.1:8554/fundo` | `camera.fundo` |
 
 ## Webcam da sala
 
@@ -19,3 +19,8 @@ O Home Assistant roda numa VM do Hyper-V e não enxerga a webcam do Windows. O [
 ## Regras combinadas
 - Vídeo ao vivo só dentro de casa (Home Assistant). Para fora, só a foto do alerta pelo Telegram.
 - Câmera interna: alerta e gravação apenas quando a casa estiver vazia.
+
+## Câmeras iCSee
+- Achadas com `casa/webcam/procurar-cameras.bat` (varre 192.168.15.x nas portas 34567, 554, 8899 e 80). Só a 34567 (DVRIP, protocolo próprio da Xiongmai/iCSee) estava aberta: RTSP e ONVIF desligados.
+- O go2rtc lê o DVRIP direto e entrega RTSP para o Home Assistant, com o mesmo firewall da webcam.
+- **Pendente:** as câmeras estavam sem senha (admin vazio). Depois de definir a senha no app iCSee, a senha vai no endereço do go2rtc (digitada pelo morador, nunca pelo Claude).
