@@ -2,7 +2,7 @@
   "name": "Casa - vigia (casa vazia)",
   "nodes": [
     {
-      "id": "195925fe-4781-4261-aef5-af248c188e33",
+      "id": "13ceffbc-584c-4a82-a707-c42f2bd0c23d",
       "name": "A cada 2 segundos",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "f3d0f577-9097-4d87-b51d-990840f2ad17",
+      "id": "6e39e4c3-073a-4df9-a554-4d9c221a0d10",
       "name": "Estados do Home Assistant",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -47,7 +47,7 @@
       }
     },
     {
-      "id": "51cf016e-0b90-458c-862a-2b1773af871e",
+      "id": "5d6fbf31-0aed-4484-b54d-afba27f17fb1",
       "name": "Detectar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -61,7 +61,7 @@
       }
     },
     {
-      "id": "87bea517-8fd3-4fb8-9e26-cbfcae685ab0",
+      "id": "3ff3246c-0cd6-4859-9f6f-49c67e158b96",
       "name": "Guardar alerta",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -87,7 +87,7 @@
       }
     },
     {
-      "id": "3055d7f5-9100-483d-a5a4-282f9acf4ea4",
+      "id": "a27ab4d8-7498-4135-b699-794008407f31",
       "name": "Mudou o modo?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -105,7 +105,7 @@
           },
           "conditions": [
             {
-              "id": "6c7cdbab-b533-4a4d-9182-a4dd2fc7158c",
+              "id": "91c1d32b-eae1-49cc-ae33-fa6f87e85c15",
               "leftValue": "={{ $json.modos ? 'sim' : '' }}",
               "rightValue": "",
               "operator": {
@@ -121,7 +121,7 @@
       }
     },
     {
-      "id": "ee474e97-65f9-49a9-a86b-c98f1479e39a",
+      "id": "769a76ab-388a-4795-bd85-6b52d404a9c2",
       "name": "Espelhar no banco",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -147,7 +147,7 @@
       }
     },
     {
-      "id": "22ce388b-9ee4-4171-912e-04fe9024d17e",
+      "id": "bdc642a0-f867-472d-b245-9760591c741f",
       "name": "Avisar (sem esperar)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,

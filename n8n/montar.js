@@ -570,7 +570,7 @@ const vigia = {
       id: id(), name: "Para cada morador", type: "n8n-nodes-base.code", typeVersion: 2, position: [2200, 0],
       parameters: {
         mode: "runOnceForAllItems",
-        jsCode: "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn $input.all().filter((it) => !it.json.silencioso).flatMap((it) => gente.map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));",
+        jsCode: "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\n// Quem mudou o modo pelo Telegram já recebeu a resposta do Coelho.\nreturn $input.all().filter((it) => !it.json.silencioso).flatMap((it) => gente.filter((m) => !(it.json.modos && m.mudou_modo)).map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));",
       },
     },
     {

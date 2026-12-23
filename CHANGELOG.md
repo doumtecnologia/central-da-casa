@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.23.3] - 2026-12-23
+
+### Mudado
+- Quem liga ou desliga o alarme ou a casa vazia pelo Telegram recebe só a resposta do Coelho; o aviso do vigia vai para os outros moradores (migração 0020, `contexto_vigia` com `mudou_modo`). Mudanças fora do Telegram (6h automática, Home Assistant) continuam avisando todo mundo.
+- "desliga o alarme" entre 6h e 17h responde "Alarme da noite desligado" em vez de "Boa noite!".
+
 ## [0.23.2] - 2026-12-23
 
 ### Corrigido

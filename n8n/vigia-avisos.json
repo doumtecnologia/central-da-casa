@@ -2,7 +2,7 @@
   "name": "Casa - vigia avisos",
   "nodes": [
     {
-      "id": "408b0a3f-ea5c-4de3-b981-14c58930facb",
+      "id": "3db51b39-f898-4ab2-aaaf-13382e33eb1c",
       "name": "Eventos do vigia",
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
@@ -15,7 +15,7 @@
       }
     },
     {
-      "id": "b58644b7-7dac-4fa1-b9ee-e15700b0ad61",
+      "id": "b626245e-bc35-4ed6-ac31-dc6e1d1dfe76",
       "name": "Contexto",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -42,7 +42,7 @@
       "executeOnce": true
     },
     {
-      "id": "048521a4-688f-4cd0-ba81-400611fd398d",
+      "id": "a5c4e0e7-31bf-4d24-8f26-3aba16a9af84",
       "name": "Eventos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -56,7 +56,7 @@
       }
     },
     {
-      "id": "13f8105e-8c96-4218-9670-8d26b8e581ed",
+      "id": "fc514b40-14c3-47f9-aaf0-61e9ac149ad9",
       "name": "Tem câmera?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -74,7 +74,7 @@
           },
           "conditions": [
             {
-              "id": "a396f97c-4b45-4461-a2a6-57f77f0dc301",
+              "id": "14d375d5-37f2-4a6b-a023-f1183b171340",
               "leftValue": "={{ $json.camera }}",
               "rightValue": "",
               "operator": {
@@ -90,7 +90,7 @@
       }
     },
     {
-      "id": "5b5cc527-7ea2-4541-9c3b-e32a928e4a5f",
+      "id": "3f621a7a-64df-460d-98c4-366af59221c6",
       "name": "Três fotos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -104,7 +104,7 @@
       }
     },
     {
-      "id": "bd77f93d-dc35-44e3-9aec-7d9119530a8a",
+      "id": "28a79530-e1e6-46a4-9aa6-7ae30556909d",
       "name": "Foto da câmera",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -141,7 +141,7 @@
       }
     },
     {
-      "id": "5e991615-184e-40c8-94d0-d8b8256fe8a7",
+      "id": "d5cf12e9-5a97-4d48-99e0-8fa627285f3b",
       "name": "Pedir olhar",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -155,7 +155,7 @@
       }
     },
     {
-      "id": "88c7d07c-ca9e-4cb8-b6d1-4590ed9cab01",
+      "id": "ad9fd1f3-098e-4fa1-9236-0202726ba2a2",
       "name": "Claude olha a foto",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -193,7 +193,7 @@
       }
     },
     {
-      "id": "1ca6f68e-86ec-4f04-bae2-651742740cef",
+      "id": "fdc9bb32-dfa1-40ef-bf83-791b74917307",
       "name": "Compor com foto",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -207,7 +207,7 @@
       }
     },
     {
-      "id": "94a8d3de-76cc-4941-8c61-f0081ecbd362",
+      "id": "fbc06818-8ed8-486a-a458-61c47c81efdb",
       "name": "Compor sem foto",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -221,7 +221,7 @@
       }
     },
     {
-      "id": "c3827f54-ab3b-4cfd-88b3-58062fc0fbc5",
+      "id": "5a241ca4-0552-4ce3-8adf-5b3dd6c75554",
       "name": "Para cada morador",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -231,11 +231,11 @@
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
-        "jsCode": "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\nreturn $input.all().filter((it) => !it.json.silencioso).flatMap((it) => gente.map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));"
+        "jsCode": "const gente = $('Contexto').all().map((i) => i.json).filter((m) => m.telegram_id);\n// Quem mudou o modo pelo Telegram já recebeu a resposta do Coelho.\nreturn $input.all().filter((it) => !it.json.silencioso).flatMap((it) => gente.filter((m) => !(it.json.modos && m.mudou_modo)).map((m) => ({ json: { ...it.json, chat_id: String(m.telegram_id), texto: '🐇 ' + it.json.texto }, binary: it.binary })));"
       }
     },
     {
-      "id": "6ef9c31f-a360-4387-86b5-b0bd5f097b8d",
+      "id": "c92702b8-3e2d-4e0f-b280-1db22f2470a0",
       "name": "Tem foto?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -253,7 +253,7 @@
           },
           "conditions": [
             {
-              "id": "ba55e8c0-9074-4b0c-b7e3-cbae8081b580",
+              "id": "42b88593-46eb-4605-a61c-cb760706fecf",
               "leftValue": "={{ !!($binary && $binary.data) }}",
               "rightValue": true,
               "operator": {
@@ -269,7 +269,7 @@
       }
     },
     {
-      "id": "0662957c-832c-4aef-b4ac-184508595d0e",
+      "id": "1cc07130-5952-40a7-873e-94e639aeea1c",
       "name": "Avisar com foto",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -296,7 +296,7 @@
       }
     },
     {
-      "id": "429ef14d-2d3f-499a-981d-3a2dc3df9f30",
+      "id": "fe0e4dce-f94f-4863-8907-0d17cb40fa44",
       "name": "Avisar",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -321,7 +321,7 @@
       "onError": "continueRegularOutput"
     },
     {
-      "id": "bb3ca11b-971a-4996-8959-485f5d1be658",
+      "id": "1fe034ae-0ba0-4a76-b65d-62b42034bf02",
       "name": "Tocar alarme?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -339,7 +339,7 @@
           },
           "conditions": [
             {
-              "id": "a8cc6b19-abee-4e5d-b719-76401514df2c",
+              "id": "b011a2cc-147a-4c41-880c-0c5b19befb33",
               "leftValue": "={{ $json.alarme === true && $json.soar === true && $json.repetido !== true }}",
               "rightValue": true,
               "operator": {
@@ -355,7 +355,7 @@
       }
     },
     {
-      "id": "2d8e37d7-1742-485a-acd5-1c9adb0c2fce",
+      "id": "7f44ecb5-b8dd-4a78-8050-064f5153fff7",
       "name": "Sirene e Alexa",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -384,7 +384,7 @@
       }
     },
     {
-      "id": "9edc8190-8857-401e-aea1-8b6ca9953461",
+      "id": "87aa5556-7949-4560-9a77-b865afb40ad9",
       "name": "Marcar disparo",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -410,7 +410,7 @@
       }
     },
     {
-      "id": "37b47986-b604-4cfd-b65e-707966819d56",
+      "id": "f01f03cc-abc2-43c2-be8e-55c9530cc024",
       "name": "Esperar 2 minutos",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -418,14 +418,14 @@
         2640,
         460
       ],
-      "webhookId": "fd3b7ce0-2d29-4900-8e53-989a03bd6629",
+      "webhookId": "670fbf01-e070-4eea-b31f-fd06ceff2375",
       "parameters": {
         "amount": 2,
         "unit": "minutes"
       }
     },
     {
-      "id": "653f7d42-10dc-4064-ba1c-e89c0d9a8f82",
+      "id": "c4157d0f-097c-4e30-a3b9-16a37ec1a563",
       "name": "Ninguém respondeu?",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -451,7 +451,7 @@
       }
     },
     {
-      "id": "9ed662fd-ac83-44bb-a632-cebca985dcdc",
+      "id": "b6dd50a2-c1a6-4933-bba3-ed3d94c53752",
       "name": "Tem para quem ligar?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -469,7 +469,7 @@
           },
           "conditions": [
             {
-              "id": "416eb590-d569-42a7-ab48-c13a06624c61",
+              "id": "5210348f-ff2e-46f2-96d1-8f374c286759",
               "leftValue": "={{ $json.telefone }}",
               "rightValue": "",
               "operator": {
@@ -485,7 +485,7 @@
       }
     },
     {
-      "id": "a2407181-83e3-460d-9794-ddfa176f37bd",
+      "id": "2832fde0-56bc-46e5-99dd-44d82839f2ad",
       "name": "Insistir (2ª vez)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -515,7 +515,7 @@
       "executeOnce": true
     },
     {
-      "id": "db2e96dc-1611-4b40-9fa2-b2eec8cce057",
+      "id": "f2a14f5b-cec8-448b-8df2-62840a5d0cd3",
       "name": "Esperar mais 2 minutos",
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
@@ -523,14 +523,14 @@
         3520,
         440
       ],
-      "webhookId": "8485e949-67dd-4a36-b8be-0d7e52fc6e43",
+      "webhookId": "54637633-cfd3-452e-af25-3dcba0d4ba51",
       "parameters": {
         "amount": 2,
         "unit": "minutes"
       }
     },
     {
-      "id": "a9378d28-a198-4ccd-973a-6873aabb18ba",
+      "id": "5934eeb1-182f-42de-9dcb-44e41ff5d893",
       "name": "Ainda sem resposta?",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -556,7 +556,7 @@
       }
     },
     {
-      "id": "80912033-8036-4dc8-acda-8492fc3bb1f6",
+      "id": "8278c0ab-4f25-4976-8fb7-29dee80fce94",
       "name": "Insistir de novo?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -574,7 +574,7 @@
           },
           "conditions": [
             {
-              "id": "da39eb8e-600b-4c47-ba54-414713511304",
+              "id": "3ace5cbd-7f5f-496a-82c3-17dcce55e9f9",
               "leftValue": "={{ $json.telefone }}",
               "rightValue": "",
               "operator": {
@@ -590,7 +590,7 @@
       }
     },
     {
-      "id": "3abdbdc0-4b2c-44c7-95a1-5440523bd965",
+      "id": "05f3fca4-4971-4561-9520-85210c507a7c",
       "name": "Insistir (3ª vez)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
