@@ -5,19 +5,19 @@ binary_sensor:
     name: Movimento entrada
     input: rtsp://192.168.100.1:8554/entrada_baixa   # go2rtc, subfluxo da iCSee 192.168.15.9
     initial_state: false
-    changes: 6   # mais sensível (pessoa pequena no quadro)
+    changes: 2   # pessoa pequena no quadro: a mudança da cena toda é baixa
     reset: 20
   - platform: ffmpeg_motion
     name: Movimento fundo
     input: rtsp://192.168.100.1:8554/fundo_baixa     # go2rtc, subfluxo da iCSee 192.168.15.13
     initial_state: false
-    changes: 6
+    changes: 2
     reset: 20
   - platform: ffmpeg_motion
     name: Movimento sala
     input: rtsp://192.168.100.1:8554/sala            # go2rtc, webcam do notebook
     initial_state: false
-    changes: 10
+    changes: 3
     reset: 20
 
 # Ajudante criado pela interface: input_boolean.casa_vazia ("Casa vazia").
