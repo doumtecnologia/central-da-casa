@@ -34,6 +34,17 @@ function detectar(estados, memoria, agora = Date.now()) {
     });
   memoria.alarme = alarme;
 
+  // Campainha (Allo): vale sempre, com ou sem modo ligado. Foto da entrada.
+  const camp = por["input_boolean.campainha_tocou"];
+  if (camp) {
+    const antes = memoria.campainha;
+    memoria.campainha = camp.state;
+    if (antes === "off" && camp.state === "on") {
+      const cam = cameras.includes("camera.entrada_alerta") ? "camera.entrada_alerta" : cameras.includes("camera.entrada") ? "camera.entrada" : null;
+      eventos.push({ entity: "input_boolean.campainha_tocou", texto: "🔔 Tocaram a campainha", camera: cam, local: "entrada", campainha: true });
+    }
+  }
+
   for (const s of estados) {
     const id = s.entity_id;
     const sensor = id.startsWith("binary_sensor.") && TIPOS_SENSOR.includes((s.attributes || {}).device_class);
@@ -70,7 +81,7 @@ function detectar(estados, memoria, agora = Date.now()) {
     }
   }
   const hora = new Date(agora).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-  return eventos.map((e) => ({ alarme: false, local: null, modos: null, hora, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
+  return eventos.map((e) => ({ alarme: false, local: null, modos: null, campainha: false, hora, ...e, texto: e.texto.replace(/(\n|$)/, ` · ${hora}$1`) }));
 }
 
 // ── Claude olhando a foto ────────────────────────────────────────────────────────
@@ -120,6 +131,7 @@ function compor(ev, visao, visita) {
   const olhar = v.descricao ? `\n🧠 ${esc(v.descricao.charAt(0).toUpperCase() + v.descricao.slice(1))}` : "";
   const quem = visita ? `\n👋 Provavelmente: ${esc(visita)}, visita combinada.` : "";
   if (!ev.local) return { texto: ev.texto, soar: !!ev.alarme };
+  if (ev.campainha) return { soar: false, texto: `🔔 <b>Tocaram a campainha</b> · ${ev.hora}${olhar}${quem}` };
   if (ev.alarme) {
     const soar = ["pessoa", "veiculo", "incerto"].includes(v.categoria);
     if (!soar)

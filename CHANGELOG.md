@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes da Central da Casa. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), versões em [SemVer](https://semver.org/lang/pt-BR/). Enquanto a versão começar com 0, o projeto é uma prova de conceito usada por uma casa só.
 
+## [0.22.0] - 2026-12-23
+
+### Adicionado
+- **Campainha (Intelbras Allo)**: quando o app da Allo notifica no celular, a Alexa avisa "Tem alguém no portão" e o Telegram recebe a foto da entrada com a descrição do Claude, sempre (com ou sem modo ligado).
+- Lembrete (30/12) para decidir sobre cópia dos backups do Home Assistant fora do notebook.
+
 ## [0.21.1] - 2026-12-23
 
 ### Adicionado

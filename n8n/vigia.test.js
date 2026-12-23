@@ -89,3 +89,20 @@ test("Claude olhando a foto: leitura e texto", () => {
   assert.match(dia.texto, /Pessoa no fundo/);
   assert.match(dia.texto, /Provavelmente: A diarista/);
 });
+
+test("campainha avisa sempre, com foto da entrada", () => {
+  const { compor } = require("./vigia.js");
+  const m = {};
+  const e = (c) => [
+    { entity_id: "input_boolean.casa_vazia", state: "off", attributes: {} },
+    { entity_id: "input_boolean.campainha_tocou", state: c, attributes: {} },
+    { entity_id: "camera.entrada", state: "idle", attributes: {} },
+    { entity_id: "camera.entrada_alerta", state: "idle", attributes: {} },
+  ];
+  detectar(e("off"), m, 0);
+  const r = detectar(e("on"), m, 1000);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].camera, "camera.entrada_alerta");
+  assert.match(compor(r[0], { categoria: "pessoa", descricao: "um entregador com uma caixa" }, null).texto, /Tocaram a campainha.*\n🧠 Um entregador/s);
+  assert.equal(detectar(e("on"), m, 2000).length, 0);
+});

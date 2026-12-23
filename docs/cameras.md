@@ -4,6 +4,7 @@
 |---|---|---|---|
 | Webcam do notebook | Sala (interna) | go2rtc no Windows → `rtsp://192.168.100.1:8554/sala` (Generic Camera) | `camera.sala` |
 | iCSee (192.168.15.9) | Entrada | go2rtc (protocolo DVRIP, porta 34567) → `rtsp://192.168.100.1:8554/entrada` | `camera.entrada` |
+| Intelbras Allo (192.168.15.14) | Portão (videoporteiro) | Sem vídeo local: recusa 554, 80, 8000 e 34567; só app/nuvem. A campainha chega pela notificação do app no celular | `input_boolean.campainha_tocou` |
 | iCSee (192.168.15.13) | Fundo | go2rtc (DVRIP) → `rtsp://192.168.100.1:8554/fundo` | `camera.fundo` |
 
 ## Webcam da sala
@@ -35,3 +36,9 @@ O Home Assistant roda numa VM do Hyper-V e não enxerga a webcam do Windows. O [
 - Entrada e fundo passaram de `changes: 10` para `changes: 6` (mais sensíveis): a pessoa ocupa pouco do quadro nas câmeras externas.
 - Segundo teste: o fundo ficou ligado e recebendo vídeo (640x360, H.264), mas não disparou, e a sala também não. O `ffmpeg_motion` mede a mudança da imagem inteira (filtro de cena do ffmpeg); uma pessoa que ocupa pouco do quadro muda só 1–3%. Ficou `changes: 2` nas externas e `3` na sala.
 - Nos testes de 23/12 cada câmera iCSee derrubou a conexão uma vez, poucos segundos depois de abrir (`i/o timeout` no go2rtc), com o sinal bom no app. A religação automática resolveu (entrada voltou em 30 s e detectou). O tempo caiu para 10 s.
+
+## Campainha (Intelbras Allo)
+- A Allo não entrega vídeo na rede local (testado em 23/12 pelo go2rtc: RTSP, ONVIF e DVRIP recusados). Funciona só pelo app Intelbras Allo.
+- Caminho: o app do Home Assistant no celular do André lê as notificações (sensor "Last notification"). Notificação de um app da Intelbras → automação `coelho_campainha`: liga `input_boolean.campainha_tocou` por 20 s e a Alexa avisa "Tem alguém no portão".
+- O vigia trata a campainha sempre (com ou sem modo ligado): foto da câmera da entrada, descrição do Claude e visita combinada, para os dois moradores.
+- Depende do celular do André ligado e com o app Allo recebendo a chamada.
